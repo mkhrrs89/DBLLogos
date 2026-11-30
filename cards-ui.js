@@ -1378,11 +1378,16 @@
   function backOf(card, sealed) {
     const back = make('span', 'dbl-cards-face dbl-cards-back');
     if (sealed) {
+      // The shared Underground wrapper hides the specific insert/auto finish.
+      if (isUnderground(card)) {
+        back.classList.add('dbl-underground-sealed-back');
+        back.appendChild(newPackArt(false, 'underground-1968', true));
+        return back;
+      }
       back.appendChild(make('span', 'dbl-cards-back-logo', 'DBL'));
       back.appendChild(make('span', 'dbl-cards-back-ornament', '✦'));
       back.appendChild(make('strong', 'dbl-cards-back-sealed-series',
-        isUnderground(card) ? '1968 UNDERGROUND' :
-          isBackgroundTest(card) ? 'BACKGROUND TEST' : 'SERIES 0'));
+        isBackgroundTest(card) ? 'BACKGROUND TEST' : 'SERIES 0'));
       back.appendChild(make('span', 'dbl-cards-back-small', 'LEGENDS NEVER FADE'));
       back.appendChild(make('span', 'dbl-cards-back-tap', 'TAP TO REVEAL'));
       return back;
@@ -2028,12 +2033,13 @@
     });
     return button;
   }
-  function newPackArt(tearing = false) {
-    const topps = packType === 'topps-1968';
-    const background = packType === 'background-test';
-    const underground = packType === 'underground-1968';
-    const pack = make('div', 'dbl-cards-pack' + (tearing ? ' is-ripping' : ''));
-    pack.dataset.packType = packType;
+  function newPackArt(tearing = false, type = packType, sealedCard = false) {
+    const topps = type === 'topps-1968';
+    const background = type === 'background-test';
+    const underground = type === 'underground-1968';
+    const pack = make(sealedCard ? 'span' : 'div', 'dbl-cards-pack' +
+      (tearing ? ' is-ripping' : '') + (sealedCard ? ' is-card-wrapper' : ''));
+    pack.dataset.packType = type;
     pack.appendChild(make('span', 'dbl-cards-pack-crest',
       underground ? 'DBL / FREE PRESS' : background ? 'DBL / EXPERIMENT' : topps ? 'DBL / 1968' : 'DBL / 1916'));
     pack.appendChild(make('strong', 'dbl-cards-pack-name',
@@ -2046,7 +2052,7 @@
         topps ? '1968 · TEST ISSUE' :
         'SERIES ' + api.currentSeries + ' · THE COLLECTOR SERIES'));
     pack.appendChild(make('span', 'dbl-cards-pack-guarantee',
-      underground ? '5 CARDS · 20% HEADLINERS!' :
+      sealedCard ? 'TAP TO REVEAL' : underground ? '5 CARDS · 20% HEADLINERS!' :
       background ? '5 CARDS · CURRENT OVR 50+' :
         topps ? '5 CARDS · 1968 TOPPS ONLY' : '5 CARDS · RANDOM PULLS'));
     pack.appendChild(make('span', 'dbl-cards-pack-tear'));

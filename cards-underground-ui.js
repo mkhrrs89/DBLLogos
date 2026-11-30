@@ -49,13 +49,10 @@
     const insert = isHeadliner(card);
     const face = make('span', 'dbl-cards-face dbl-cards-front dbl-underground-front' +
       (insert ? ' is-headliner' : ''));
-    // Only Headliners carry the front masthead and issue stamp.
-    if (insert) {
-      const heading = make('span', 'dbl-underground-masthead');
-      heading.appendChild(make('strong', 'dbl-underground-title', 'HEADLINERS!'));
-      heading.appendChild(make('span', 'dbl-underground-date', 'DBL · 1968'));
-      face.appendChild(heading);
-    }
+    const heading = make('span', 'dbl-underground-masthead');
+    heading.appendChild(make('strong', 'dbl-underground-title',
+      insert ? 'HEADLINERS!' : 'UNDERGROUND'));
+    face.appendChild(heading);
     face.appendChild(make('span', 'dbl-underground-radiant'));
     const portrait = make('span', 'dbl-underground-portrait');
     const original = art(card);
