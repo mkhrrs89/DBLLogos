@@ -1866,6 +1866,23 @@
         }
       }
     }
+    // Draw a real translucent white underprint behind every ink stroke.
+    // Unlike a CSS blur on a 3D-flipped SVG, this remains visible in WebKit.
+    // Cloning the artwork preserves its exact handwriting and embellishments.
+    const halo = document.createElementNS(svgNS, 'g');
+    halo.setAttribute('class', 'dbl-autograph-halo');
+    halo.setAttribute('opacity', '.68');
+    halo.setAttribute('aria-hidden', 'true');
+    for (const node of Array.from(svg.children)) halo.appendChild(node.cloneNode(true));
+    for (const node of halo.querySelectorAll('text, path')) {
+      if (node.getAttribute('fill') !== 'none') node.setAttribute('fill', '#fff');
+      node.setAttribute('stroke', '#fff');
+      const weight = Number(node.getAttribute('stroke-width')) || 0;
+      node.setAttribute('stroke-width', String(weight + 3.4));
+      node.setAttribute('stroke-linejoin', 'round');
+      node.setAttribute('stroke-linecap', 'round');
+    }
+    svg.insertBefore(halo, svg.firstChild);
     overlay.appendChild(svg);
     return overlay;
   }
