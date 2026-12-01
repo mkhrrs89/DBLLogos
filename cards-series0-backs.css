@@ -163,16 +163,26 @@
   grid-row: 3; display: flex; align-items: center;
   justify-content: center; gap: 6%; min-width: 0;
 }
+/* The shared player-front crest is absolutely positioned. Reset it on
+   ALL Team Season reverses so it cannot escape the dedicated logo cell. */
 .dbl-series0-team-crest {
+  position: relative;
   display: flex; align-items: center; justify-content: center;
-  width: 27%; height: 90%; min-width: 0;
+  flex: 0 0 30%; width: 30%; height: 90%;
+  min-width: 0; min-height: 0; overflow: hidden;
 }
 .dbl-series0-team-crest .dbl-cards-team-crest {
-  flex: 0 1 100%; width: 100%; max-width: 100%;
-  height: auto; aspect-ratio: 1;
+  position: relative; inset: auto;
+  display: flex; align-items: center; justify-content: center;
+  flex: 0 0 100%; width: 100%; max-width: 100%;
+  height: 100%; max-height: 100%; min-height: 0;
+  aspect-ratio: auto; overflow: hidden;
 }
 .dbl-series0-team-crest .dbl-cards-team-logo {
   max-width: 100%; max-height: 100%; object-fit: contain;
+}
+.dbl-series0-team-crest .dbl-cards-team-initials[hidden] {
+  display: none;
 }
 .dbl-series0-team-identity {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2%;
