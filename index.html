@@ -13,7 +13,7 @@
         document.documentElement.dataset.theme = 'orange';
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261201-unified-top-tabs-v2" />
+    <link rel="stylesheet" href="./styles.css?v=20261201-mobile-drawer-v3" />
     <link rel="stylesheet" href="./bar-chart-race.css?v=20261123-race-fixed-places-v4" />
     <link rel="stylesheet" href="./home.css?v=20261103-home-file-upload" />
     <link rel="stylesheet" href="./home-major-events.css?v=20261119-midseason-major-v1" />
@@ -142,7 +142,11 @@
   <body>
     <div class="app-shell">
       <header class="topbar">
-        <div>
+        <div class="dbl-topbar-brand">
+          <button id="mobileNavToggle" class="dbl-mobile-nav-toggle" type="button"
+            aria-label="Open navigation" aria-controls="mainNavigation" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
           <h1>ZenGM Companion</h1>
         </div>
         <div class="topbar-actions">
@@ -154,7 +158,12 @@
       </header>
 
       <main class="page">
-        <nav class="tab-bar panel" aria-label="Main views">
+        <div id="mobileNavBackdrop" class="dbl-mobile-nav-backdrop" hidden></div>
+        <nav id="mainNavigation" class="tab-bar panel" aria-label="Main views">
+          <div class="dbl-mobile-nav-heading">
+            <strong>Navigation</strong>
+            <button id="mobileNavClose" type="button" aria-label="Close navigation">×</button>
+          </div>
           <button id="homeTabBtn" class="tab-btn active" type="button" aria-selected="true">Home</button>
           <button id="cardsTabBtn" class="tab-btn" type="button" aria-selected="false">Cards</button>
           <button id="barChartRaceTabBtn" class="tab-btn" type="button" aria-selected="false">Bar Chart Race</button>
@@ -1659,7 +1668,7 @@
     <script src="./colleges.js?v=20261027-hide-assigned-filter"></script>
     <script src="./settings.js?v=20261117-multiplier-delete-confirm"></script>
     <script src="./saved-links-backup.js?v=20261123-shortcuts-backups-v1"></script>
-    <script src="./tab-router.js?v=20261123-shortcuts-v1"></script>
+    <script src="./tab-router.js?v=20261201-mobile-drawer-v2"></script>
     <script src="./bar-chart-race.js?v=20261123-race-fixed-places-v4"></script>
     <script src="./shortcuts.js?v=20261123-shortcuts-v1"></script>
   </body>

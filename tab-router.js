@@ -45,6 +45,81 @@
   let activeTabId = null;
   const controlsPanel = document.getElementById('leagueControlsPanel');
 
+  // Reuse the original tab tree: all feature listeners and shortcuts stay live.
+  const mobileToggle = document.getElementById('mobileNavToggle');
+  const mobileClose = document.getElementById('mobileNavClose');
+  const mobileBackdrop = document.getElementById('mobileNavBackdrop');
+  const mobileMedia = window.matchMedia('(max-width: 820px), (any-pointer: coarse) and (max-width: 1100px)');
+  let drawerOpen = false;
+  const previousInert = new Map();
+
+  function lockBackground(lock) {
+    if (!lock) {
+      for (const [node, wasInert] of previousInert) node.inert = wasInert;
+      previousInert.clear();
+      return;
+    }
+    // Keep the drawer and hamburger accessible while preventing background taps/focus.
+    const nodes = document.querySelectorAll('.page > :not(#mainNavigation):not(#mobileNavBackdrop), .topbar-actions');
+    for (const node of nodes) {
+      previousInert.set(node, node.inert);
+      node.inert = true;
+    }
+  }
+
+  function setDrawer(open, {restoreFocus = true} = {}) {
+    open = Boolean(open && mobileMedia.matches && mobileToggle && mobileBackdrop);
+    const changed = drawerOpen !== open;
+    drawerOpen = open;
+    tabBar.classList.toggle('is-mobile-open', open);
+    document.documentElement.classList.toggle('dbl-mobile-nav-open', open);
+    tabBar.inert = mobileMedia.matches && !open;
+    mobileToggle?.setAttribute('aria-expanded', String(open));
+    mobileToggle?.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    if (mobileBackdrop) mobileBackdrop.hidden = !open;
+    if (!changed) return;
+    lockBackground(open);
+    if (open) {
+      // Expand the current category and keep the original accordion controls.
+      const active = tabBar.querySelector('.tab-btn.active');
+      const group = active?.closest('.tab-group');
+      closeGroups(group || null);
+      if (group) group.open = true;
+      tabBar.scrollTop = 0;
+      mobileClose?.focus({preventScroll:true});
+    } else {
+      closeGroups();
+      if (restoreFocus && mobileMedia.matches) mobileToggle?.focus({preventScroll:true});
+    }
+  }
+
+  mobileToggle?.addEventListener('click', () => setDrawer(!drawerOpen));
+  mobileClose?.addEventListener('click', () => setDrawer(false));
+  mobileBackdrop?.addEventListener('click', () => setDrawer(false));
+  const syncDrawerMode = () => setDrawer(false, {restoreFocus:false});
+  if (mobileMedia.addEventListener) mobileMedia.addEventListener('change', syncDrawerMode);
+  else mobileMedia.addListener?.(syncDrawerMode);
+  syncDrawerMode();
+
+  document.addEventListener('keydown', event => {
+    if (!drawerOpen) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      setDrawer(false);
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [mobileToggle, ...tabBar.querySelectorAll('button:not([disabled]), summary')]
+      .filter(node => node && node.getClientRects().length);
+    if (!focusable.length) return;
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault(); first.focus();
+    }
+  });
+
   function getGroups() {
     return Array.from(tabBar.querySelectorAll('.tab-group'));
   }
@@ -68,7 +143,7 @@
   }
 
   document.addEventListener('click', (event) => {
-    if (!tabBar.contains(event.target)) closeGroups();
+    if (!tabBar.contains(event.target) && !mobileToggle?.contains(event.target)) closeGroups();
   });
 
   document.addEventListener('keydown', (event) => {
@@ -123,6 +198,10 @@
     if (source === 'click') {
       const group = button.closest('.tab-group');
       if (group) group.open = false;
+    }
+    if (drawerOpen) {
+      setDrawer(false);
+      window.scrollTo(0, 0);
     }
 
     return true;
