@@ -1619,6 +1619,7 @@
   // Deterministic per-player on-card ink: an SVG signature with a
   // PID-seeded writing style, pen angle and underline. No generated
   // bitmap is saved or exported; it is redrawn from player name and PID.
+  let autographGlowSequence = 0;
   function autographArtwork(card) {
     if (card.autograph !== true || !Number.isSafeInteger(Number(card.pid))) return null;
     const overlay = make('span', 'dbl-cards-autograph');
@@ -1866,23 +1867,50 @@
         }
       }
     }
-    // Draw a real translucent white underprint behind every ink stroke.
-    // Unlike a CSS blur on a 3D-flipped SVG, this remains visible in WebKit.
-    // Cloning the artwork preserves its exact handwriting and embellishments.
-    const halo = document.createElementNS(svgNS, 'g');
-    halo.setAttribute('class', 'dbl-autograph-halo');
-    halo.setAttribute('opacity', '.68');
-    halo.setAttribute('aria-hidden', 'true');
-    for (const node of Array.from(svg.children)) halo.appendChild(node.cloneNode(true));
-    for (const node of halo.querySelectorAll('text, path')) {
-      if (node.getAttribute('fill') !== 'none') node.setAttribute('fill', '#fff');
-      node.setAttribute('stroke', '#fff');
-      const weight = Number(node.getAttribute('stroke-width')) || 0;
-      node.setAttribute('stroke-width', String(weight + 3.4));
-      node.setAttribute('stroke-linejoin', 'round');
-      node.setAttribute('stroke-linecap', 'round');
+    // Soft white bloom beneath the original ink, not an outlined stroke.
+    // Unique filter IDs prevent cards in the binder, market and lightbox
+    // from referencing each other's filters when cards are replaced.
+    const glowId = 'dbl-auto-glow-' + (++autographGlowSequence);
+    const inkNodes = Array.from(svg.children);
+    const defs = document.createElementNS(svgNS, 'defs');
+    for (const layer of [
+      {name:'outer', blur:9, opacity:.52, spread:5},
+      {name:'inner', blur:3.4, opacity:.62, spread:2}
+    ]) {
+      const filter = document.createElementNS(svgNS, 'filter');
+      const id = glowId + '-' + layer.name;
+      filter.setAttribute('id', id);
+      filter.setAttribute('filterUnits', 'userSpaceOnUse');
+      filter.setAttribute('primitiveUnits', 'userSpaceOnUse');
+      filter.setAttribute('x', '-45');
+      filter.setAttribute('y', '-45');
+      filter.setAttribute('width', '430');
+      filter.setAttribute('height', '240');
+      filter.setAttribute('color-interpolation-filters', 'sRGB');
+      const blur = document.createElementNS(svgNS, 'feGaussianBlur');
+      blur.setAttribute('in', 'SourceGraphic');
+      blur.setAttribute('stdDeviation', String(layer.blur));
+      filter.appendChild(blur);
+      defs.appendChild(filter);
+      const glow = document.createElementNS(svgNS, 'g');
+      glow.setAttribute('class', 'dbl-autograph-glow-' + layer.name);
+      glow.setAttribute('filter', 'url(#' + id + ')');
+      glow.setAttribute('opacity', String(layer.opacity));
+      glow.setAttribute('aria-hidden', 'true');
+      for (const node of inkNodes) glow.appendChild(node.cloneNode(true));
+      for (const node of glow.querySelectorAll('text, path')) {
+        if (node.getAttribute('fill') !== 'none') node.setAttribute('fill', '#fff');
+        node.setAttribute('stroke', '#fff');
+        const weight = Number(node.getAttribute('stroke-width')) || 0;
+        node.setAttribute('stroke-width', String(weight + layer.spread));
+        node.setAttribute('stroke-linejoin', 'round');
+        node.setAttribute('stroke-linecap', 'round');
+      }
+      // Both white layers remain entirely blurred; the unmodified blue
+      // artwork is always painted last, retaining crisp pen strokes.
+      svg.insertBefore(glow, inkNodes[0]);
     }
-    svg.insertBefore(halo, svg.firstChild);
+    svg.insertBefore(defs, svg.firstChild);
     overlay.appendChild(svg);
     return overlay;
   }

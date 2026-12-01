@@ -4629,7 +4629,7 @@
   top: 51%;
   width: 86%;
   height: 27%;
-  overflow: hidden;
+  overflow: visible;
   z-index: 9;
   pointer-events: none;
   display: block;
@@ -4642,8 +4642,8 @@
   display: block;
   width: 100%;
   height: 100%;
-  overflow: hidden;
-  /* The shared SVG renderer supplies the white underprint directly. */
+  overflow: visible;
+  /* The shared SVG renderer paints two diffuse white glow layers. */
   -webkit-filter: drop-shadow(.25px .5px .25px rgba(12,22,44,.25));
   filter: drop-shadow(.25px .5px .25px rgba(12,22,44,.25));
 }
