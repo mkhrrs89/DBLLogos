@@ -201,7 +201,7 @@ html[data-theme="newspaper"] .tab-bar {
   border-bottom: 1px solid rgba(58, 46, 31, 0.55);
 }
 
-html[data-theme="newspaper"] .tab-btn {
+html[data-theme="newspaper"] .tab-btn:not(.tab-bar > .tab-btn) {
   border-radius: 2px;
   border-color: transparent;
   background: transparent;
@@ -209,12 +209,12 @@ html[data-theme="newspaper"] .tab-btn {
   font-family: Georgia, "Times New Roman", Times, serif;
 }
 
-html[data-theme="newspaper"] .tab-btn:hover {
+html[data-theme="newspaper"] .tab-btn:not(.tab-bar > .tab-btn):hover {
   color: var(--text);
   background: rgba(118, 90, 56, 0.08);
 }
 
-html[data-theme="newspaper"] .tab-btn.active {
+html[data-theme="newspaper"] .tab-btn:not(.tab-bar > .tab-btn).active {
   color: var(--text);
   border-color: rgba(58, 46, 31, 0.48);
   background: #dfcfa6;
@@ -492,7 +492,7 @@ html[data-theme="dark-newspaper"] .tab-bar {
   border-bottom: 1px solid rgba(239, 226, 195, 0.42);
 }
 
-html[data-theme="dark-newspaper"] .tab-btn {
+html[data-theme="dark-newspaper"] .tab-btn:not(.tab-bar > .tab-btn) {
   border-radius: 2px;
   border-color: transparent;
   background: transparent;
@@ -500,12 +500,12 @@ html[data-theme="dark-newspaper"] .tab-btn {
   font-family: Georgia, "Times New Roman", Times, serif;
 }
 
-html[data-theme="dark-newspaper"] .tab-btn:hover {
+html[data-theme="dark-newspaper"] .tab-btn:not(.tab-bar > .tab-btn):hover {
   color: var(--text);
   background: rgba(211, 188, 139, 0.08);
 }
 
-html[data-theme="dark-newspaper"] .tab-btn.active {
+html[data-theme="dark-newspaper"] .tab-btn:not(.tab-bar > .tab-btn).active {
   color: #f5ecd7;
   border-color: rgba(239, 226, 195, 0.40);
   background: #4a4133;

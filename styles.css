@@ -1291,7 +1291,8 @@ body.fullscreen-open {
   min-width: 0;
 }
 
-.tab-group-toggle {
+.tab-group-toggle,
+.tab-bar > .tab-btn {
   list-style: none;
   display: inline-flex;
   align-items: center;
@@ -1327,12 +1328,14 @@ body.fullscreen-open {
 }
 
 .tab-group-toggle:hover,
+.tab-bar > .tab-btn:hover,
 .tab-group[open] > .tab-group-toggle {
   color: var(--text);
   background: rgba(255,255,255,0.08);
 }
 
-.tab-group.has-active > .tab-group-toggle {
+.tab-group.has-active > .tab-group-toggle,
+.tab-bar > .tab-btn.active {
   color: var(--text);
   border-color: rgba(var(--accent-rgb), 0.7);
   background: rgba(var(--accent-rgb), 0.17);
@@ -1380,7 +1383,8 @@ body.fullscreen-open {
     width: 100%;
   }
 
-  .tab-group-toggle {
+  .tab-group-toggle,
+  .tab-bar > .tab-btn {
     width: 100%;
     border-radius: var(--radius-md);
     font-size: 0.8rem;
@@ -1443,10 +1447,15 @@ body.fullscreen-open {
 
 /* Home is a standalone tab before all navigation groups. Its content area
    intentionally has no widgets yet; shared league controls return elsewhere. */
-.tab-bar > #homeTabBtn {
-  min-height: 36px;
-  font-weight: 750;
+.tab-bar > .tab-btn {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  text-align: left;
+  justify-content: flex-start;
+  font-family: inherit;
+  line-height: inherit;
 }
+
 .home-panel {
   min-height: 54vh;
 }
