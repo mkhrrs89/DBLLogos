@@ -1508,8 +1508,10 @@
         inner.appendChild(printed);
         cover.classList.remove('is-sealed');
       } else if (collection.series === 3) {
-        inner.appendChild(psychedelic.cover(make));
-        cover.classList.remove('is-sealed');
+        // Share the exact wrapper used on unrevealed Underground pulls.
+        const reverse = make('span', 'dbl-cards-face dbl-cards-back dbl-underground-sealed-back');
+        reverse.appendChild(newPackArt(false, 'underground-1968', true));
+        inner.appendChild(reverse);
       } else if (collection.series === 2) {
         // Third set is a pure visual experiment, not a collectible rarity.
         const preview = make('span', 'dbl-cards-face dbl-cards-front dbl-bgtest-cover');
