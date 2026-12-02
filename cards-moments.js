@@ -39,7 +39,7 @@ window.DBLMoments = Object.freeze([
     "date": "April 6, 1932",
     "teamName": "Boston Burkes",
     "team": "Boston Burkes",
-    "story": "Bud Spalding sank a three with 13.7 seconds left to secure Boston's 62–59 Game 3 victory over Indianapolis. The Burkes swept the Finals 3–0, with Spalding and James Naismith Jr. leading the way. Indianapolis could not answer before the final horn.",
+    "story": "Bud Spalding sank a three with 13.7 seconds left to secure Boston's 62–59 Game 3 victory over the Indiana Wheelers. The Burkes swept the Finals 3–0, with Spalding and James Naismith Jr. leading the way. The Wheelers could not answer before the final horn.",
     "photo": ""
   },
   {
