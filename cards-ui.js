@@ -1289,7 +1289,7 @@
 
   function momentFront(card) {
     const front = make('span','dbl-cards-face dbl-cards-front dbl-moment-front');
-    front.appendChild(make('strong','dbl-moment-brand','MOMENTS · SERIES 0'));
+    front.appendChild(make('strong','dbl-moment-brand',teamVariant(card)==='base' ? 'MOMENTS · SERIES 0' : 'MOMENTS · '+teamVariantName(card).toUpperCase()+' EDITION'));
     front.appendChild(make('strong','dbl-moment-year',card.era));
     const photo = make('span','dbl-moment-photo');
     const url = api.findPhoto(card);
@@ -1306,7 +1306,7 @@
   }
   function momentBack(card,back) {
     back.classList.add('dbl-moment-back');
-    back.appendChild(make('strong','dbl-moment-brand','DBL · MOMENTS'));
+    back.appendChild(make('strong','dbl-moment-brand',teamVariant(card)==='base' ? 'DBL · MOMENTS' : 'MOMENTS · '+teamVariantName(card).toUpperCase()+' EDITION'));
     back.appendChild(make('strong','dbl-moment-title',card.name));
     back.appendChild(make('span','dbl-moment-date',card.date));
     back.appendChild(make('span','dbl-moment-story',card.story));
@@ -1962,9 +1962,9 @@
     if (!sealed) {
       button.dataset.rarity = card.rarity;
       if (card.autograph === true) button.dataset.autograph = 'true';
-      if (isTeamSeason(card)) button.dataset.teamVariant = teamVariant(card);
+      if (isTeamSeason(card) || card.type === 'moment') button.dataset.teamVariant = teamVariant(card);
     }
-    const cardLabel = isTeamSeason(card)
+    const cardLabel = isTeamSeason(card) || card.type === 'moment'
       ? String(card.era)+' '+card.name+' · '+teamVariantName(card) : card.name;
     button.setAttribute('aria-label', sealed ? 'Reveal mystery DBL card' :
       'View statistics for ' + cardLabel + ', ' + tierMap[card.rarity]?.label +
@@ -2062,7 +2062,7 @@
         button.classList.remove('is-sealed');
         button.dataset.rarity = card.rarity;
         if (card.autograph === true) button.dataset.autograph = 'true';
-        if (isTeamSeason(card)) button.dataset.teamVariant = teamVariant(card);
+        if (isTeamSeason(card) || card.type === 'moment') button.dataset.teamVariant = teamVariant(card);
         playCardRevealEffect(button, card);
         activateBackgroundPhoto(button, card);
         if (isToppsUniform(card)) {
@@ -2570,7 +2570,7 @@
       const item = owned.get(card.id);
       totals.moment.possible++;
       if (item) {totals.moment.collected++; collected++;}
-      all.push({...card,team:card.teamName,peak:null,label:'Moments',
+      all.push({...card,team:card.teamName,peak:null,label:'Moments · '+teamVariantName(card),
         franchiseKey:'moments',franchiseName:'Historical Moments',
         owned:!!item,copies:item?.count || 0});
     }
@@ -2897,7 +2897,7 @@
   // Five daily partners live entirely inside Cards; all card artwork,
   // estimated values and flip/lightbox behavior use the existing renderers.
   let marketNotice = '';
-  const marketTitle = card => isTeamSeason(card)
+  const marketTitle = card => isTeamSeason(card) || card.type === 'moment'
     ? String(card.era) + ' ' + card.name + ' · ' + teamVariantName(card)
     : (card.name || 'Unknown player');
   function closeMarketDialog() {

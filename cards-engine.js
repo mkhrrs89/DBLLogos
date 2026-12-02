@@ -53,7 +53,9 @@
   const TEAM_INSERT_RATE = .03;
   const MOMENT_RATE = .02;
   const MOMENT = Object.freeze({id:'moment',label:'Moments',insert:true});
-  const moments = window.DBLMoments || [];
+  const moments = (window.DBLMoments || []).flatMap(card =>
+    ['base','bronze','silver','gold'].map(teamVariant => ({...card,teamVariant,
+      id:card.id + (teamVariant === 'base' ? '' : ':' + teamVariant)})));
   const momentById = new Map(moments.map(card => [card.id,card]));
   // Per-edition relative draw weights inside the unchanged 3% Team Season roll.
   // For the SAME historical team-season: Base > Bronze > Silver > Gold.
@@ -741,7 +743,8 @@
   }
   function normalizeMoment(row, qty, origins) {
     const canonical = momentById.get(row.id);
-    if (!canonical || row.rarity !== 'moment' || row.autograph === true) return null;
+    if (!canonical || row.rarity !== 'moment' || row.autograph === true ||
+        (row.teamVariant != null && row.teamVariant !== canonical.teamVariant)) return null;
     return {...canonical, count:qty, sourceCounts:origins,
       favorite:row.favorite === true, lastAddedAt:acquisitionTime(row.lastAddedAt)};
   }
@@ -1606,7 +1609,8 @@
         if (roll >= momentStart && roll < momentStart + MOMENT_RATE && moments.length) {
           const available = moments.filter(card => !takenMoments.has(card.id));
           const source = available.length ? available : moments;
-          const card = source[Math.floor(Math.random()*source.length)];
+          let weight = Math.random()*source.reduce((sum,card)=>sum+TEAM_VARIANT_WEIGHTS[card.teamVariant],0);
+          const card = source.find(card => (weight -= TEAM_VARIANT_WEIGHTS[card.teamVariant]) < 0) || source[source.length-1];
           takenMoments.add(card.id);
           picks.push({...card,count:1});
           continue;
@@ -2017,7 +2021,7 @@
   }
   function marketValue(card) {
     if (!market?.value || !card) return 0;
-    if (card.type === 'moment') return 0.85;
+    if (card.type === 'moment') return Math.round(85 * (({base:1,bronze:1.65,silver:2.65,gold:4.3})[card.teamVariant || 'base'] || 1))/100;
     const year = activeSeason ?? integer(card.era) ?? TOPPS_YEAR;
     const profile = marketProfiles.get(integer(card.pid)) || null;
     const team = card.type === 'topps-uniform'

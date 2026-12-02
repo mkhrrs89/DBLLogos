@@ -16,3 +16,80 @@
 .dbl-moment-date {font:800 4.6cqw/1.15 Arial,sans-serif;align-content:center;border-bottom:1px solid #aa9170;}
 .dbl-moment-story {font:400 5.1cqw/1.28 Georgia,serif;text-align:left;align-content:center;overflow-wrap:break-word;}
 .dbl-moment-imprint {font:800 3.4cqw/1.1 Arial,sans-serif;align-content:center;text-align:left;padding-right:18%;}
+
+.dbl-cards-card[data-rarity="moment"][data-team-variant="bronze"] {
+  --card-metal: #ac683d;
+  --card-edge: #874a29;
+  --card-ink: #efd0a4;
+  --card-text: #2b190f;
+  --card-muted: #55311d;
+  --card-aura: rgba(164,96,50,.43);
+  --card-rule: rgba(105,53,29,.56);
+  --flagship-panel: rgba(252,228,182,.24);
+}
+.dbl-cards-card[data-rarity="moment"][data-team-variant="bronze"] .dbl-moment-front,
+.dbl-cards-card[data-rarity="moment"][data-team-variant="bronze"] .dbl-moment-back {
+  background:
+    linear-gradient(116deg,rgba(255,244,219,.48) 0%,transparent 24%,
+      rgba(101,46,25,.13) 39%,rgba(255,235,194,.34) 53%,transparent 68%,
+      rgba(244,206,153,.42) 100%),
+    linear-gradient(148deg,#f1cf9c 0%,#bb8054 16%,#e6b886 29%,
+      #ad704b 43%,#e9bd8b 56%,#b37a51 75%,#ddb087 88%,#f4d2a0 100%);
+  color: #2b190f;
+  /* Bronze keeps its existing finish, without decorative outer edge lines. */
+  border: 0;
+  box-shadow: 0 9px 19px rgba(62,30,17,.42),
+    0 0 12px rgba(183,106,61,.19);
+}
+.dbl-cards-card[data-rarity="moment"][data-team-variant="bronze"] .dbl-cards-foil {
+  background: linear-gradient(110deg,transparent 20%,
+    rgba(251,211,155,.09) 34%,rgba(255,242,206,.69) 44%,
+    rgba(196,109,59,.23) 52%,rgba(239,181,124,.15) 58%,transparent 69%);
+  animation: dbl-card-foil 5.5s ease-in-out infinite;
+}
+
+.dbl-cards-card[data-rarity="moment"][data-team-variant="silver"] {
+  --card-metal: #a6b4bf; --card-edge: #a5afb8;
+  --card-ink: #ecf3fa; --card-text: #28323b;
+  --card-muted: #4c5c6a; --card-aura: rgba(164,187,206,.42);
+  --card-rule: rgba(68,89,112,.45);
+}
+.dbl-cards-card[data-rarity="moment"][data-team-variant="silver"] .dbl-moment-front,
+.dbl-cards-card[data-rarity="moment"][data-team-variant="silver"] .dbl-moment-back {
+  background: linear-gradient(112deg,rgba(255,255,255,.51),transparent 27%,
+    rgba(66,83,105,.12) 43%,rgba(255,255,255,.38) 54%,transparent 74%),
+    linear-gradient(146deg,#e8edf1 0%,#a8b7c5 19%,#f4f7f7 36%,
+    #9caebd 52%,#dce4ec 72%,#9eadbb 87%,#e8edf0 100%);
+  color: #24323d; border: 0;
+  box-shadow: 0 9px 19px rgba(37,50,63,.43), 0 0 12px rgba(185,209,235,.2);
+}
+.dbl-cards-card[data-rarity="moment"][data-team-variant="silver"] .dbl-cards-foil {
+  background: linear-gradient(112deg,transparent 20%,rgba(241,251,255,.1) 32%,
+    rgba(255,255,255,.79) 46%,rgba(153,196,222,.30) 55%,transparent 70%);
+  animation: dbl-card-foil 5.1s ease-in-out infinite;
+}
+
+.dbl-cards-card[data-rarity="moment"][data-team-variant="gold"] {
+  --card-metal: #cb9a36; --card-edge: #9b711e;
+  --card-ink: #fff1bd; --card-text: #30200b;
+  --card-muted: #63471a; --card-aura: rgba(243,190,61,.47);
+  --card-rule: rgba(122,79,20,.5);
+}
+.dbl-cards-card[data-rarity="moment"][data-team-variant="gold"] .dbl-moment-front,
+.dbl-cards-card[data-rarity="moment"][data-team-variant="gold"] .dbl-moment-back {
+  background: linear-gradient(112deg,rgba(255,255,230,.4),transparent 27%,
+    rgba(110,61,11,.15) 43%,rgba(255,249,197,.48) 54%,transparent 74%),
+    linear-gradient(147deg,#f6e4a5 0%,#c69832 18%,#fff1bf 34%,
+      #be8a25 49%,#edcb6d 69%,#a8751e 86%,#f8e7a9 100%);
+  color: #35230b; border: 0;
+  box-shadow: 0 9px 21px rgba(66,44,11,.48), 0 0 13px rgba(241,188,57,.26);
+}
+.dbl-cards-card[data-rarity="moment"][data-team-variant="gold"] .dbl-cards-foil {
+  background: linear-gradient(112deg,transparent 20%,rgba(255,239,180,.10) 32%,
+    rgba(255,255,226,.84) 45%,rgba(255,204,85,.29) 54%,transparent 72%);
+  animation: dbl-card-foil 4.7s ease-in-out infinite;
+}
+
+.dbl-cards-card[data-rarity="moment"] .dbl-moment-brand {font-size:4cqw;white-space:nowrap;}
+.dbl-cards-card[data-rarity="moment"] :is(.dbl-moment-front,.dbl-moment-back) {min-height:0;}
+@media(prefers-reduced-motion:reduce){.dbl-cards-card[data-rarity="moment"] .dbl-cards-foil{animation:none!important;}}
