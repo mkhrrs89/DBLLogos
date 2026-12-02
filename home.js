@@ -11,6 +11,10 @@
   if (!panel || !yearNode || !countNode || !stageNode || !content
       || !highlights || !hub || !stream) return;
 
+  const dashboard = document.getElementById('homeCurrentSeason');
+  const dashboardContent = document.getElementById('homeCurrentSeasonContent');
+  const bestPlayers = document.getElementById('homeBestPlayers');
+  const bestContent = document.getElementById('homeBestPlayersContent');
   let activeFile = null;
   let fileVersion = 0;
 
@@ -364,6 +368,8 @@
   const STAT_KEYS = ['gp', 'pts', 'min', 'ows', 'dws', 'ast', 'blk', 'orb', 'drb', 'stl', 'tp'];
   const CAREER_METRICS = [
     { key: 'ws', label: 'win shares' },
+    { key: 'pts', label: 'points' },
+    { key: 'reb', label: 'rebounds' },
     { key: 'blk', label: 'blocks' },
     { key: 'ast', label: 'assists' }
   ];
@@ -402,7 +408,7 @@
     const people = [];
     const historical = new Map();
     const currentRecords = new Map();
-    const ws48 = [], scoring = [];
+    const ws48 = [], scoring = [], winShares = [], currentScoring = [];
     function offerRecord(bucket, metric, value, person, statsYear) {
       if (!Number.isFinite(value)) return;
       const previous = bucket.get(metric);
@@ -430,8 +436,8 @@
       const person = {
         pid: asInteger(player.pid),
         name: [asText(player.firstName), asText(player.lastName)].filter(Boolean).join(' ') || 'Unknown player',
-        before: { ws: 0, blk: 0, ast: 0 },
-        now: { ws: 0, blk: 0, ast: 0 },
+        before: { ws: 0, blk: 0, ast: 0, pts:0, reb:0 },
+        now: { ws: 0, blk: 0, ast: 0, pts:0, reb:0 },
         playedThisYear: seasons.has(year)
       };
       for (const [statsYear, stats] of seasons) {
@@ -444,11 +450,19 @@
           person.before.ws += numbers.ws;
           person.before.blk += numbers.blocks;
           person.before.ast += numbers.assists;
+          person.before.pts += numbers.points;
+          person.before.reb += numbers.rebounds;
         }
         person.now.ws += numbers.ws;
         person.now.blk += numbers.blocks;
         person.now.ast += numbers.assists;
+        person.now.pts += numbers.points;
+        person.now.reb += numbers.rebounds;
         if (statsYear === year) {
+          if (stats.gp > 0) {
+            winShares.push({name:person.name,value:numbers.ws});
+            currentScoring.push({name:person.name,value:stats.pts/stats.gp,gp:stats.gp});
+          }
           if (numbers.ws48 !== null) ws48.push({ name: person.name, value: numbers.ws48 });
           if (numbers.ppg !== null) scoring.push({ name: person.name, value: numbers.ppg });
         }
@@ -490,7 +504,9 @@
           records.push({ ...metric, current, previous });
         }
       }
+      const minGames = Math.max(1,Math.min(10,Math.ceil(currentScoring.reduce((max,p)=>Math.max(max,p.gp),0)/2)));
       return { ws48: sortLeaders(ws48), scoring: sortLeaders(scoring),
+        winShares:sortLeaders(winShares), currentScoring:sortLeaders(currentScoring.filter(p=>p.gp>=minGames)),
         climbs: careerClimbs(), records };
     }
     return { addPlayer, finish };
@@ -599,6 +615,114 @@
     highlights.replaceChildren(grid);
   }
 
+  // Share the existing streaming player pass with the playoff highlights.
+  function currentPlayer(player,season,teams) {
+    const tid=asInteger(player?.tid), pid=asInteger(player?.pid);
+    if (pid===null || tid===null || tid<0 || !teams.has(tid)) return null;
+    const rating=(Array.isArray(player.ratings)?player.ratings:[]).filter(r=>asInteger(r.season)===season).slice(-1)[0];
+    if (!rating || rating.ovr==null || !Number.isFinite(Number(rating.ovr))) return null;
+    return {pid,tid,name:[asText(player.firstName),asText(player.lastName)].filter(Boolean).join(' ')||'Unknown player',
+      ovr:Number(rating.ovr),pos:asText(rating.pos)||asText(player.pos)||'—',
+      photo:validImage(player.imgURL)||validImage(player.imgURLSmall),team:teams.get(tid)};
+  }
+  function topPlayerInsert(top,p) {
+    if (!p) return;
+    top.push(p);
+    top.sort((a,b)=>b.ovr-a.ovr||a.name.localeCompare(b.name)||a.pid-b.pid);
+    if(top.length>10) top.pop();
+  }
+  function renderBestPlayers(players) {
+    if (!bestPlayers || !bestContent) return;
+    bestPlayers.hidden=false;
+    bestContent.replaceChildren();
+    if (!players.length) {
+      bestContent.appendChild(textElement('p','home-highlights-empty','No current player ratings available.'));
+      return;
+    }
+    for(const player of players) {
+      const tile=textElement('article','home-best-player','');
+      const portrait=textElement('div','home-best-portrait','');
+      const initials=textElement('span','home-best-initials',player.name.split(/\s+/).slice(0,2).map(s=>s[0]).join(''));
+      portrait.appendChild(initials);
+      if(player.photo) {
+        const img=document.createElement('img');
+        img.alt=player.name; img.loading='lazy'; img.decoding='async';
+        img.referrerPolicy='no-referrer';
+        img.addEventListener('error',()=>img.remove());
+        img.src=player.photo;
+        portrait.appendChild(img);
+      }
+      const meta=textElement('div','home-best-meta','');
+      const badge=textElement('span','home-best-team',player.team.abbrev);
+      if(player.team.accent) {
+        badge.style.backgroundColor=player.team.accent;
+        const hex=player.team.accent.slice(1);
+        const full=hex.length===3?hex.split('').map(c=>c+c).join(''):hex;
+        const rgb=[0,2,4].map(i=>parseInt(full.slice(i,i+2),16));
+        badge.style.color=(rgb[0]*299+rgb[1]*587+rgb[2]*114)/1000>150?'#151515':'#fff';
+      }
+      meta.append(badge,textElement('span','',' '+player.pos+' · '+player.ovr+' OVR'));
+      tile.append(portrait,textElement('strong','home-best-name',player.name),meta);
+      bestContent.appendChild(tile);
+    }
+  }
+  function renderCurrentSeason(season,phase,standings,summary) {
+    if(!dashboard||!dashboardContent)return;
+    dashboard.hidden=false;
+    document.getElementById('homeCurrentSeasonTitle').textContent=season+' · '+stageName(phase);
+    const grid=textElement('div','home-current-summary','');
+    const leaders=standings.filter(t=>t.wins!==null&&t.losses!==null&&t.wins+t.losses>0)
+      .sort((a,b)=>b.wins/(b.wins+b.losses)-a.wins/(a.wins+a.losses)||b.wins-a.wins||a.abbrev.localeCompare(b.abbrev)).slice(0,3);
+    addInlineHighlights(grid,'Best records so far:',leaders.map(t=>({name:t.abbrev,value:t.wins+'–'+t.losses,team:t})));
+    addInlineHighlights(grid,'Win shares leaders:',summary.winShares.map(p=>({name:p.name,value:p.value.toFixed(1)})));
+    addInlineHighlights(grid,'Scoring leaders:',summary.currentScoring.map(p=>({name:p.name,value:p.value.toFixed(1)+' PPG'})));
+    const climbs=createHighlightsColumn('Climbing the charts:','home-current-climbs');
+    addHighlightBullets(climbs,summary.climbs.map(c=>({name:c.name,parts:[
+      {text:' moved from No. '+c.oldRank+' to No. '+c.newRank+' all-time in '+c.category},
+      ...(c.passedName?[{text:', passing '},{name:c.passedName},{text:c.others?' and '+c.others+' other'+(c.others===1?'':'s'):''}]:[]),
+      {text:'.'}
+    ]})));
+    grid.appendChild(climbs);
+    const links=textElement('div','home-dashboard-links','');
+    for(const [label,id] of [['All-time ranks','allTimeLeadersTabBtn'],['Teams','teamsTabBtn']]) {
+      const button=textElement('button','action-btn',label+' →');
+      button.type='button';
+      button.addEventListener('click',()=>{document.getElementById(id)?.click();window.scrollTo(0,0);});
+      links.appendChild(button);
+    }
+    grid.appendChild(links);
+    dashboardContent.replaceChildren(grid);
+  }
+  async function renderRecentFeats(file,season,isCurrent) {
+    const feats=[];
+    try {
+      await stream.forEachTopLevelArrayItem(file,'playerFeats',feat=>{
+        if(!isCurrent()||asInteger(feat.season)!==season)return;
+        const stats=feat.stats||{};
+        const n=k=>Number.isFinite(Number(stats[k]))?Number(stats[k]):0;
+        const reb=stats.trb!=null?n('trb'):n('orb')+n('drb');
+        const parts=[[n('pts'),'points',20],[reb,'rebounds',10],[n('ast'),'assists',8],[n('blk'),'blocks',5],[n('stl'),'steals',5]]
+          .filter(([v,,min])=>v>=min).map(([v,label])=>v+' '+label);
+        if(!parts.length)return;
+        const name=asText(feat.name)||[asText(feat.firstName),asText(feat.lastName)].filter(Boolean).join(' ');
+        if(!name)return;
+        feats.push({name,parts,gid:asInteger(feat.gid)??-1,score:n('pts')+reb+n('ast')*1.5+n('blk')*2+n('stl')*2});
+        feats.sort((a,b)=>b.gid-a.gid||b.score-a.score);
+        if(feats.length>5)feats.pop();
+      });
+      if(!isCurrent()||!feats.length||!dashboardContent)return;
+      const list=textElement('div','home-recent-feats','');
+      list.appendChild(textElement('h4','','Recent player feats'));
+      for(const feat of feats) {
+        const row=textElement('div','home-recent-feat','');
+        row.append(textElement('span','home-feat-badge','FEAT'),textElement('p','',''));
+        row.lastChild.append(highlightedName(feat.name),document.createTextNode(' recorded '+feat.parts.join(', ')+'.'));
+        list.appendChild(row);
+      }
+      dashboardContent.appendChild(list);
+    } catch(error) { if(isCurrent()) console.warn('Home player feats unavailable.',error); }
+  }
+
   async function load(file) {
     const token = ++fileVersion;
     activeFile = file;
@@ -607,6 +731,10 @@
     stageNode.textContent = file ? 'Loading season…' : 'No league file loaded';
     content.replaceChildren();
     highlights.replaceChildren();
+    if(dashboard)dashboard.hidden=true;
+    if(bestPlayers)bestPlayers.hidden=true;
+    dashboardContent?.replaceChildren();
+    bestContent?.replaceChildren();
     if (file) highlights.appendChild(textElement('p', 'home-highlights-empty', 'Loading season highlights…'));
     if (!file) return;
     if (!stream.readTopLevelValue || !stream.forEachTopLevelArrayItem) {
@@ -627,24 +755,19 @@
         highlights.replaceChildren(textElement('p', 'home-highlights-empty', 'Season unavailable.'));
         return;
       }
-      if (phase !== 3) {
-        highlights.replaceChildren(textElement('p', 'home-highlights-empty',
-          'Season highlights will appear during the playoffs.'));
-        return;
-      }
-
       let seriesRecord = null;
-      await stream.forEachTopLevelArrayItem(file, 'playoffSeries', record => {
-        if (asInteger(record?.season) === season) seriesRecord = record;
-      });
-      if (!isCurrent()) return;
-      if (!seriesRecord) {
-        message('No playoff bracket has been saved for this season yet.');
-        return;
+      if (phase===3) {
+        await stream.forEachTopLevelArrayItem(file, 'playoffSeries', record => {
+          if (asInteger(record?.season) === season) seriesRecord = record;
+        });
+        if (!isCurrent()) return;
+        if (!seriesRecord) message('No playoff bracket has been saved for this season yet.');
+      } else {
+        highlights.replaceChildren(textElement('p','home-highlights-empty','Playoff season highlights will appear during the playoffs.'));
       }
 
       const participating = new Set();
-      for (const round of seriesRecord.series || []) {
+      for (const round of seriesRecord?.series || []) {
         if (!Array.isArray(round)) continue;
         for (const matchup of round) {
           for (const side of ['home', 'away']) {
@@ -653,7 +776,7 @@
           }
         }
       }
-      const seasonTeams = new Map();
+      const seasonTeams = new Map(), allCurrentTeams = new Map();
       const standings = [];
       await stream.forEachTopLevelArrayItem(file, 'teams', team => {
         const tid = asInteger(team?.tid);
@@ -661,12 +784,13 @@
         if (!details) return;
         const seasonRow = Array.isArray(team.seasons)
           ? team.seasons.find(row => asInteger(row?.season) === season) : null;
+        allCurrentTeams.set(tid,details);
         standings.push({ abbrev: details.abbrev, logos: details.logos,
           wins: asInteger(seasonRow?.won), losses: asInteger(seasonRow?.lost) });
         if (participating.has(tid)) seasonTeams.set(tid, details);
       });
       if (!isCurrent()) return;
-      renderBracket(seriesRecord, attrs, seasonTeams, season);
+      if(seriesRecord) renderBracket(seriesRecord, attrs, seasonTeams, season);
 
       // Keep the bracket visible while the (potentially large) players array
       // streams. Update the compact + markers as qualifying players arrive.
@@ -678,11 +802,12 @@
       }
       const injuryCounts = new Map();
       const rosterRatings = new Map();
-      const collector = createHighlightCollector(season, attrs);
+      const collector = createHighlightCollector(season, attrs), topPlayers = [];
       try {
         await stream.forEachTopLevelArrayItem(file, 'players', player => {
           if (!isCurrent()) return;
           collector.addPlayer(player);
+          topPlayerInsert(topPlayers,currentPlayer(player,season,allCurrentTeams));
           const tid = asInteger(player?.tid);
           if (tid === null || tid < 0 || !participating.has(tid)) return;
           const rating = activePlayerRating(player, season, attrs, seasonTeams.get(tid));
@@ -697,7 +822,11 @@
         });
         if (isCurrent()) {
           updateTeamOveralls(rowsByTeam, rosterRatings, attrs, season);
-          renderHighlights(standings, collector.finish());
+          const summary=collector.finish();
+          if(phase===3) renderHighlights(standings,summary);
+          renderCurrentSeason(season,phase,standings,summary);
+          renderBestPlayers(topPlayers);
+          void renderRecentFeats(file,season,isCurrent);
         }
       } catch (error) {
         // A damaged players collection must not erase the existing bracket.
