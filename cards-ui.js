@@ -1325,8 +1325,7 @@
     // FLAGSHIP and the peak-rating season stack in the top-left.
     const heading = make('span', 'dbl-cards-front-top');
     const edition = tierMap[card.rarity];
-    heading.appendChild(make('strong', 'dbl-cards-flagship',
-      edition?.mythical ? 'MYTHICAL' : 'FLAGSHIP'));
+    heading.appendChild(make('strong', 'dbl-cards-flagship', 'FLAGSHIP'));
     const issue = make('span', 'dbl-cards-issue');
     issue.appendChild(make('span', 'dbl-cards-year', card.era ?? 'ARCHIVE'));
     heading.appendChild(issue);
