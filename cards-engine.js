@@ -2419,7 +2419,14 @@
       return backgroundTestByPid.get(card.pid)?.imageFallback || '';
     },
     findPhoto(card) {
-      if (card?.type === 'moment') return momentById.get(card.id)?.photo || '';
+      if (card?.type === 'moment') {
+        const canonical = momentById.get(card.id);
+        if (!canonical) return '';
+        // Every metallic parallel shares the original event's artwork.
+        // Resolve against the app's own directory (including GitHub Pages).
+        const key = canonical.id.replace(/^moment:/,'').replace(/:(bronze|silver|gold)$/,'');
+        return canonical.photo || './assets/moments/' + encodeURIComponent(key) + '.png';
+      }
       if (card?.type === 'background-test')
         return backgroundTestByPid.get(card.pid)?.image || card.photo || '';
       if (card?.type === 'topps-player' || card?.type === 'underground-player') {
