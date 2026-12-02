@@ -945,7 +945,7 @@
     pity = validatedPity(value?.pity);
     marketTaken = new Set(Array.isArray(value?.marketTaken)
       ? value.marketTaken.filter(token => typeof token === 'string' &&
-          /^\d{4}-\d{2}-\d{2}:[0-4]:[A-Za-z0-9:_-]{1,110}$/.test(token))
+          /^\d{4}-\d{2}-\d{2}:[0-9]:[A-Za-z0-9:_-]{1,110}$/.test(token))
           .slice(-4000) : []);
   }
   function snapshot() {
@@ -1088,7 +1088,7 @@
         throw Error('Invalid traded market offer history.');
       for (const token of backup.marketTaken) {
         if (typeof token !== 'string' ||
-            !/^\d{4}-\d{2}-\d{2}:[0-4]:[A-Za-z0-9:_-]{1,110}$/.test(token))
+            !/^\d{4}-\d{2}-\d{2}:[0-9]:[A-Za-z0-9:_-]{1,110}$/.test(token))
           throw Error('Invalid market offer history entry.');
         incomingMarketTaken.add(token);
       }
@@ -2128,15 +2128,20 @@
       ? {...card, rookieRank: liveTopps.rookieRank} : card;
     return market.value(pricedCard, year, profile, team);
   }
-  // MARKET — five daily collector offers. The candidate catalog includes
+  // MARKET — ten daily collector offers. The candidate catalog includes
   // every eligible current-file edition, including signed copies, rather
   // than reusing pack odds or awarding anything through getPack().
   const MARKET_PARTNERS = Object.freeze([
-    {name:'The Archivist', style:'History specialist', threshold:1.00},
-    {name:'The Wheeler', style:'Always looking for a deal', threshold:1.12},
-    {name:'The Scout', style:'High-upside prospect hunter', threshold:.95},
-    {name:'The Vault', style:'Rare-edition collector', threshold:1.18},
-    {name:'The Raconteur', style:'Legends and oddities', threshold:1.05}
+    {name:'The Archivist', style:'History specialist', threshold:1.20},
+    {name:'The Wheeler', style:'Always looking for a deal', threshold:1.32},
+    {name:'The Scout', style:'High-upside prospect hunter', threshold:1.15},
+    {name:'The Vault', style:'Rare-edition collector', threshold:1.38},
+    {name:'The Raconteur', style:'Legends and oddities', threshold:1.25},
+    {name:'The Curator', style:'Carefully selected editions', threshold:1.27},
+    {name:'The Broker', style:'Value-conscious negotiator', threshold:1.34},
+    {name:'The Historian', style:'Vintage basketball enthusiast', threshold:1.22},
+    {name:'The Connoisseur', style:'Discerning collector', threshold:1.36},
+    {name:'The Dealer', style:'Always seeking an upgrade', threshold:1.30}
   ]);
   // Experimental Background Test cards are collectible, but never tradable.
   const marketTradable = card => card?.type !== 'background-test' &&
@@ -2224,9 +2229,11 @@
     const upperMiddle = ranked.slice(Math.floor(ranked.length*.08),
       Math.max(1,Math.ceil(ranked.length*.57)))
       .filter(row => row.value > 0);
+    const improved = ranked.slice(Math.floor(ranked.length*.06),Math.max(1,Math.ceil(ranked.length*.46))).filter(row=>row.value>0);
     const selected = new Set(), offers=[];
     for (let index=0; index<MARKET_PARTNERS.length; index++) {
-      const pool = rng() < .18 || !upperMiddle.length ? ranked : upperMiddle;
+      // Preserve the first five daily identities across the update; new slots favor moderately higher-value cards.
+      const pool = index<5 ? (rng()<.18 || !upperMiddle.length ? ranked : upperMiddle) : (rng()<.14 || !improved.length ? ranked : improved);
       let choices = pool.filter(row => !selected.has(row.card.id));
       if (!choices.length) choices = ranked.filter(row => !selected.has(row.card.id));
       if (!choices.length) break;
@@ -2272,11 +2279,11 @@
     const wantedValue = marketValue(found.card);
     const ratio = wantedValue > 0 ? offeredValue / wantedValue : offeredValue;
     const required = found.threshold;
-    const acceptance = ratio < .72 ? 0 :
+    const acceptance = ratio < 1.05 ? 0 :
       Math.max(.04,Math.min(.96,.53 + (ratio-required)*1.45));
     if (!(Math.random() < acceptance))
       return {ok:true,accepted:false,offeredValue,wantedValue,
-        reason:ratio < .72 ? 'The offer is too far below the asking value.' :
+        reason:ratio < 1.05 ? 'The offer is too far below the asking value.' :
           'The collector passed on this proposal. Try a different combination.'};
     // Build the entire next inventory before touching live state. A failed
     // IndexedDB/localStorage write must not surrender or grant any cards.

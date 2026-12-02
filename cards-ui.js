@@ -1487,6 +1487,48 @@
     back.appendChild(favoriteAction(card));
     return back;
   }
+  function collectionProgress(series) {
+    const block = make('span','dbl-series-progress');
+    const status = api.status;
+    if (!status.ready || !status.hasFile || status.loading || status.season === null || status.problem) {
+      block.appendChild(make('span','dbl-series-progress-note',status.loading || !status.ready ? 'Calculating completion…' : 'Load league file to calculate completion'));
+      return block;
+    }
+    const {all,totals,collected} = checklistData(series);
+    const add = (label, count, total, sub = false) => {
+      const row = make('span','dbl-series-progress-row'+(sub?' is-subset':''));
+      const head = make('span','dbl-series-progress-label');
+      const percent = total ? count/total*100 : 0;
+      head.append(make('span','',label),make('strong','',total?percent.toFixed(1)+'%':'—'));
+      const track = make('span','dbl-series-progress-track');
+      track.setAttribute('role','progressbar');
+      track.setAttribute('aria-label',label+' completion');
+      track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');
+      track.setAttribute('aria-valuenow',String(percent));
+      track.setAttribute('aria-valuetext',count+' of '+total+' editions');
+      const fill = make('span','dbl-series-progress-fill');
+      fill.style.width = percent+'%';track.appendChild(fill);
+      row.append(head,track);block.appendChild(row);
+    };
+    add('Overall set',collected,all.length);
+    const rows = series===1?toppsCompletionTiers:series===3?undergroundCompletionTiers:completionTiers;
+    for (const tier of rows) {
+      const stat=totals[tier.id];
+      if(!stat)continue;
+      add(tier.label,stat.collected,stat.possible,true);
+      if(tier.id==='team-season'||tier.id==='moment') {
+        for(const variant of ['base','bronze','silver','gold']) {
+          const editions=all.filter(card=>card.rarity===tier.id&&teamVariant(card)===variant);
+          add('↳ '+teamVariantName({teamVariant:variant}),editions.filter(card=>card.owned).length,editions.length,true);
+        }
+      }
+      if(tier.id==='topps-1968'||tier.id==='underground-1968') {
+        const rookies=all.filter(card=>card.rarity===tier.id&&card.rookie);
+        add(tier.id==='topps-1968'?'↳ Rookies':'↳ New Breed rookies',rookies.filter(card=>card.owned).length,rookies.length,true);
+      }
+    }
+    return block;
+  }
   function showAllCollections() {
     const fragment = document.createDocumentFragment();
     for (const collection of CARD_COLLECTIONS) {
@@ -1536,6 +1578,7 @@
         dates.appendChild(line);
       }
       tile.appendChild(dates);
+      if(collection.series!==2) tile.appendChild(collectionProgress(collection.series));
       tile.addEventListener('click', () => {
         if (collection.series === 2) {
           openCardsSubtab(BACKGROUND_TEST_TAB_INDEX);
@@ -2466,17 +2509,17 @@
 
   // A checklist entry represents one player/rarity edition. Collected marks
   // are read from the saved binder, not independently entered or stored.
-  function checklistData() {
+  function checklistData(series = activeChecklistSeries) {
     // Series 0 currently owns the checklist player pool. Only count owned
     // editions from the series selected through All Collections.
-    const players = activeChecklistSeries === api.currentSeries
+    const players = series === api.currentSeries
       ? api.checklistPlayers : [];
     // A signature annotates a physical copy, not a new checklist edition.
     // Signed-only ownership must satisfy the ORIGINAL player/rarity checklist
     // item, and signed + unsigned copies contribute to its one owned total.
     const owned = new Map();
     for (const card of api.items) {
-      if ((card.series ?? api.currentSeries) !== activeChecklistSeries) continue;
+      if ((card.series ?? api.currentSeries) !== series) continue;
       const editionId = card.autograph === true
         ? String(card.id).replace(/:auto$/, '') : card.id;
       const existing = owned.get(editionId);
@@ -2489,7 +2532,7 @@
       [tier.id, {label: tier.label, possible: 0, collected: 0}]));
     const all = [];
     let collected = 0;
-    if (activeChecklistSeries === 3) {
+    if (series === 3) {
       const all = [], totals = Object.fromEntries(undergroundCompletionTiers.map(t =>
         [t.id, {label:t.label, possible:0, collected:0}]));
       let collected = 0;
@@ -2517,7 +2560,7 @@
       }
       return {all,totals,collected};
     }
-    if (activeChecklistSeries === 1) {
+    if (series === 1) {
       const all = [], totals = Object.fromEntries(toppsCompletionTiers.map(t =>
         [t.id, {label: t.label, possible: 0, collected: 0}]));
       let collected = 0;
@@ -2575,7 +2618,7 @@
         franchiseKey:'moments',franchiseName:'Historical Moments',
         owned:!!item,copies:item?.count || 0});
     }
-    const seasons = activeChecklistSeries === api.currentSeries
+    const seasons = series === api.currentSeries
       ? api.checklistTeamSeasons : [];
     if (insertTier) {
       for (const season of seasons) {
@@ -3028,12 +3071,12 @@
     if (!offers.length) {
       marketStatus.textContent=status.loading
         ? 'Building the collector market from your league file…'
-        : 'Upload a league file in the app to see the five collectors’ offers.';
+        : 'Upload a league file in the app to see the ten collectors’ offers.';
       return;
     }
     const today=new Date().toLocaleDateString();
     marketStatus.textContent=marketNotice ||
-      'Five collectors · ' + today +
+      'Ten collectors · ' + today +
       ' · Offers refresh tomorrow · Tap a card to inspect it';
     const frag=document.createDocumentFragment();
     for (const offer of offers) {
@@ -3165,6 +3208,7 @@
     showCounters();
     if (activeCardsSubtab === 1) showGallery();
     if (activeCardsSubtab === MARKET_TAB_INDEX) showMarket();
+    if (activeCardsSubtab === ALL_COLLECTIONS_TAB_INDEX) showAllCollections();
     if (activeCardsSubtab === CHECKLIST_TAB_INDEX) showChecklist();
     // A new file uploaded while Cards is already open should immediately
     // populate the new player pool, not require switching tabs twice.
