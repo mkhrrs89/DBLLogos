@@ -9,9 +9,9 @@ window.DBLMoments = Object.freeze([
     "name": "Back-to-Back Heroics",
     "subtitle": "Lefty Wright saves Long Island twice",
     "date": "December 14–15, 1919",
-    "teamName": "Long Island Clippers",
-    "team": "Long Island Clippers",
-    "story": "Wright forced overtime on consecutive nights against Springfield Founder’s Club. On December 14 he hit a buzzer-beating three in a 51–47 win; the next day he tied the game with 1.0 second left in a 54–48 victory. His composure against the previous year's semifinalists electrified Clippers fans.",
+    "teamName": "Long Island Curtiss Flyers",
+    "team": "Long Island Curtiss Flyers",
+    "story": "Wright forced overtime on consecutive nights against Springfield Founder’s Club. On December 14 he hit a buzzer-beating three in a 51–47 win; the next day he tied the game with 1.0 second left in a 54–48 victory. His composure against the previous year's semifinalists electrified Curtiss Flyers fans.",
     "photo": ""
   },
   {
