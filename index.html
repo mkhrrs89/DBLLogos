@@ -29,6 +29,7 @@
     <link rel="stylesheet" href="./cards-moments.css?v=20261201-parallels-v2" />
     <link rel="stylesheet" href="./cards-market.css?v=20261123-market-v1" />
     <link rel="stylesheet" href="./topps-1968-backs.css?v=20261121-logo-position-fix-v2" />
+    <link rel="stylesheet" href="./topps-1969.css?v=1" />
     <link rel="stylesheet" href="./cards-series0-backs.css?v=20261130-team-crest-contained-v4" />
     <link rel="stylesheet" href="./cards-underground.css?v=20261129-wrapper-reverse-v10" />
     <link rel="stylesheet" href="./cards-pack-guide.css?v=20261122-underground-simple-odds-v2" />
@@ -364,6 +365,7 @@
               <div class="dbl-cards-pack-selector" role="group" aria-label="Pack type">
                 <button type="button" id="cardsMixedPackType" class="dbl-cards-pack-type is-selected" aria-pressed="true">Legacy · Mixed</button>
                 <button type="button" id="cardsToppsPackType" class="dbl-cards-pack-type" aria-pressed="false">1968 Topps Only</button>
+                <button type="button" id="cardsTopps69PackType" class="dbl-cards-pack-type" aria-pressed="false" hidden>Topps 1969</button>
                  <button type="button" id="cardsUndergroundPackType" class="dbl-cards-pack-type" aria-pressed="false">1968 Underground Only</button>
                 <button type="button" id="cardsBackgroundPackType" class="dbl-cards-pack-type" aria-pressed="false">Background Test Only</button>
               </div>
@@ -529,6 +531,7 @@
                   <option value="team-season">Team Season insert</option>
                   <option value="moment">Moments</option>
                    <option value="topps-1968">1968 Topps player</option>
+                  <option value="topps-1969" data-topps69-gate hidden>Topps 1969 player</option>
                    <option value="topps-1968-uniform">1968 Topps uniform</option>
                    <option value="underground-1968">1968 Underground base</option>
                    <option value="underground-headliner">Underground Headliners!</option>
@@ -676,6 +679,7 @@
                   <option value="team-season">Team Season insert</option>
                   <option value="moment">Moments</option>
                    <option value="topps-1968">1968 Topps player</option>
+                  <option value="topps-1969" data-topps69-gate hidden>Topps 1969 player</option>
                    <option value="topps-1968-uniform">1968 Topps uniform</option>
                    <option value="underground-1968">1968 Underground base</option>
                    <option value="underground-headliner">Underground Headliners!</option>
@@ -1637,14 +1641,14 @@
     <script src="./home-major-events.js?v=20261119-midseason-major-v1"></script>
     <script src="./home-updates.js?v=20261119-midseason-major-v1"></script>
     <script src="./home-file-upload.js?v=20261103-home-upload"></script>
-    <script src="./cards-market.js?v=20261123-multiplier-backups-v1"></script>
+    <script src="./cards-market.js?v=20261202-topps69-v1"></script>
     <script src="./cards-underground-nicknames.js?v=20261128-seventeen-nicknames-v4"></script>
     <script src="./cards-moments.js?v=20261202-indiana-wheelers-v3"></script>
-    <script src="./cards-engine.js?v=20261202-ten-market-v2"></script>
-    <script src="./cards-pack-limits.js?v=20261125-three-per-window-v2"></script>
+    <script src="./cards-engine.js?v=20261202-topps69-v1"></script>
+    <script src="./cards-pack-limits.js?v=20261202-topps69-v1"></script>
     <script src="./cards-lightbox.js?v=20261119-card-lightbox-smooth-v2"></script>
     <script src="./cards-underground-ui.js?v=20261129-underground-titles-v6"></script>
-    <script src="./cards-ui.js?v=20261202-collection-progress-v3"></script>
+    <script src="./cards-ui.js?v=20261202-topps69-v1"></script>
     <!-- Internal 1969 card builder; intentionally has no automatic or public activation. -->
     <script src="./topps-1970.js?v=20261119-prelaunch-1970-v1"></script>
     <script src="./cards-background-test.js?v=20261117-white-uniform-guard"></script>

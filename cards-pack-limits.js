@@ -11,7 +11,7 @@
   // Continue reading those records until they expire instead of treating
   // them as corruption (which would fail closed indefinitely).
   const LEGACY_MAX_PACKS=10;
-  const CAPPED_TYPES=new Set(['mixed','topps-1968','underground-1968']);
+  const CAPPED_TYPES=new Set(['mixed','topps-1968','underground-1968','topps-1969']);
   const isValidRecord=row=>row&&typeof row==='object'&&
     Number.isSafeInteger(row.start)&&row.start>=0&&
     Number.isInteger(row.used)&&row.used>=1&&row.used<=LEGACY_MAX_PACKS;

@@ -32,6 +32,7 @@
   const favoritesFilter = document.getElementById('cardsFavoritesFilter');
   const mixedPackType = document.getElementById('cardsMixedPackType');
   const toppsPackType = document.getElementById('cardsToppsPackType');
+  const topps69PackType=document.getElementById('cardsTopps69PackType');
   const undergroundPackType = document.getElementById('cardsUndergroundPackType');
   const backgroundPackType = document.getElementById('cardsBackgroundPackType');
   const order = document.getElementById('cardsSort');
@@ -127,6 +128,7 @@
       establishedIrl: 'Nov 20, 2026', establishedInGame: '1968'
     }
   ];
+  CARD_COLLECTIONS.push({series:4,name:'Topps 1969',subtitle:'1969 player issue · Base & rookies',establishedIrl:'Dec 2, 2026',establishedInGame:'1969'});
   let activeChecklistSeries = 0;
   const tierIndex = Object.fromEntries(api.rarities.map((r, i) => [r.id, i]));
   // Sorting preference (highest first): Mythical, Black Label,
@@ -167,7 +169,8 @@
   const undergroundCompletionTiers = api.rarities.filter(r =>
     r.id === 'underground-1968' || r.id === 'underground-headliner' ||
     r.id === 'underground-nickname');
-  const activeCompletionTiers = () => activeChecklistSeries === 1
+  const topps69Tiers=api.rarities.filter(r=>r.id==='topps-1969');
+  const activeCompletionTiers = () => activeChecklistSeries===4?topps69Tiers:activeChecklistSeries === 1
     ? toppsCompletionTiers : activeChecklistSeries === 3
       ? undergroundCompletionTiers : completionTiers;
   const isTeamSeason = card => card?.type === 'team-season';
@@ -432,7 +435,11 @@
   }
   function showStatus() {
     const s = api.status;
-    const fileKey = [s.hasFile, s.poolSize, s.toppsPoolSize,
+    const show69=s.topps69Available===true;
+    topps69PackType.hidden=!show69;
+    for(const node of document.querySelectorAll('[data-topps69-gate]'))node.hidden=!show69;
+    if(!show69&&packType==='topps-1969')packType='mixed';
+    const fileKey = [s.hasFile, s.poolSize, s.toppsPoolSize,s.topps69PoolSize,
       s.undergroundPoolSize, s.undergroundNicknamePoolSize,
       s.backgroundTestPoolSize, s.season,
       s.loading, s.problem, packType].join('|');
@@ -453,6 +460,7 @@
         (s.undergroundNicknamePoolSize
           ? ' · 5% They Call Him… (' + format(s.undergroundNicknamePoolSize) + ' selected players)'
           : ' · nickname insert roster awaiting entries') + '.';
+      else if(packType==='topps-1969')status.textContent=format(s.topps69PoolSize)+' Topps 1969 players available.';
       else if (packType === 'topps-1968' && !s.toppsPoolSize) status.textContent =
         'No 1968 Topps cards are available. Upload a league export that includes the 1968 season.';
       else if (packType === 'topps-1968') status.textContent =
@@ -463,7 +471,7 @@
       else status.textContent =
         'Open the Cards tab to load players from the uploaded league file.';
     }
-    const canOpenSelected = packType === 'underground-1968'
+    const canOpenSelected = packType==='topps-1969'?show69&&s.topps69PoolSize>0:packType === 'underground-1968'
       ? s.undergroundPoolSize > 0 : packType === 'topps-1968'
       ? s.toppsPoolSize > 0 : packType === 'background-test'
         ? s.backgroundTestPoolSize > 0 : s.poolSize > 0;
@@ -475,6 +483,7 @@
     openBtn.textContent = busy ? 'Opening pack…' :
       !quota.available && !quota.error ? 'Pack limit reached · check reset time' :
       packType === 'underground-1968' ? 'Open Underground pack' :
+      packType==='topps-1969'?'Open Topps 1969 pack':
       packType === 'topps-1968' ? 'Open 1968 Topps pack' :
       packType === 'background-test' ? 'Open Background Test pack' : 'Open five-card pack';
     mixedPackType.classList.toggle('is-selected', packType === 'mixed');
@@ -487,6 +496,7 @@
     backgroundPackType.setAttribute('aria-pressed', String(packType === 'background-test'));
     mixedPackType.disabled = busy;
     toppsPackType.disabled = busy;
+    topps69PackType.disabled=busy||!show69;topps69PackType.classList.toggle('is-selected',packType==='topps-1969');topps69PackType.setAttribute('aria-pressed',String(packType==='topps-1969'));
     undergroundPackType.disabled = busy;
     backgroundPackType.disabled = busy;
   }
@@ -677,6 +687,22 @@
     return make('span', 'dbl-topps-identity',
       (card.pos || '—') + ' | ' + (card.teamName || card.team || 'DBL') +
       (num ? ' | #' + num : ''));
+  }
+  function topps69Front(card) {
+    const face=make('span','dbl-cards-face dbl-cards-front dbl-topps69-front');
+    const picture=art(card);picture.classList.add('dbl-topps69-photo');face.appendChild(picture);
+    const bar=make('span','dbl-topps69-bar');
+    const ink=hex=>{const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));const l=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;return l>.179?'#000':'#fff';};
+    const primary=card.primaryColor||'#333333',secondary=card.secondaryColor||'#ffffff';
+    const pos=make('strong','dbl-topps69-position',card.pos||'—');pos.style.background=primary;pos.style.color=ink(primary);
+    const flag=make('span','dbl-topps69-flag');
+    flag.style.setProperty('--flag-color',secondary);flag.style.color=ink(secondary);
+    const names=make('span','dbl-topps69-names');
+    names.append(make('span','dbl-topps69-first',card.firstName||''),make('strong','dbl-topps69-last',card.lastName||card.name));
+    flag.appendChild(names);bar.append(pos,flag);
+    if(card.rookie)bar.appendChild(make('span','dbl-topps69-rookie','R'));
+    face.append(bar,make('span','dbl-topps69-footer',(card.teamName||card.team||'DBL')+(card.jersey?' | #'+card.jersey:'')));
+    return face;
   }
   function toppsPlayerFront(card) {
     const front = make('span', 'dbl-cards-face dbl-cards-front dbl-topps-front dbl-topps-player-front');
@@ -879,14 +905,14 @@
   // A two-ink, late-1960s-style printed reverse. Values remain in the
   // collection UI, never on the collectible's physical-looking face.
   function toppsBack(card) {
-    const uniform = isToppsUniform(card);
+    const uniform = isToppsUniform(card), year=card.type==='topps-1969-player'?'1969':'1968';
     const back = make('span', 'dbl-cards-face dbl-cards-back dbl-topps-back ' +
       'dbl-topps-vintage-back ' +
       (uniform ? 'dbl-topps-vintage-uniform' : 'dbl-topps-vintage-player'));
 
     const masthead = make('span', 'dbl-topps-vintage-masthead');
     masthead.appendChild(make('strong', 'dbl-topps-vintage-brand', 'TOPPS'));
-    masthead.appendChild(make('span', 'dbl-topps-vintage-issue', '1968 · DBL BASKETBALL'));
+    masthead.appendChild(make('span', 'dbl-topps-vintage-issue', year+' · DBL BASKETBALL'));
     back.appendChild(masthead);
 
     const nameplate = make('span', 'dbl-topps-vintage-nameplate');
@@ -939,10 +965,10 @@
       panel.appendChild(edition);
     } else {
       panel.appendChild(make('strong', 'dbl-topps-vintage-panel-heading',
-        '1968 REGULAR SEASON'));
+        year+' REGULAR SEASON'));
       const played = Number(card.gp) > 0;
       const columns = [
-        ['YEAR', '1968'],
+        ['YEAR', year],
         ['GP', format(card.gp)],
         ['PPG', played ? format(card.ppg, 1) : '—'],
         ['RPG', played ? format(card.rpg, 1) : '—'],
@@ -959,7 +985,7 @@
 
     const footer = make('span', 'dbl-topps-vintage-footer');
     footer.appendChild(make('strong', 'dbl-topps-vintage-footer-mark',
-      '1968 TOPPS · DBL'));
+      year+' TOPPS · DBL'));
     footer.appendChild(make('span', 'dbl-topps-vintage-footer-type',
       uniform ? 'UNIFORM CARD' : 'PLAYER CARD'));
     back.appendChild(footer);
@@ -1318,6 +1344,7 @@
     if (card.type === 'moment') return momentFront(card);
     if (isBackgroundTest(card)) return backgroundTestFront(card);
     if (isUnderground(card)) return psychedelic.front(card, {make,art});
+    if(card.type==='topps-1969-player')return topps69Front(card);
     if (isToppsPlayer(card)) return toppsPlayerFront(card);
     if (isToppsUniform(card)) return toppsUniformFront(card);
     if (isTeamSeason(card)) return teamSeasonFront(card);
@@ -1423,7 +1450,7 @@
     if (card.type === 'moment') return momentBack(card,back);
     if (isBackgroundTest(card)) return backgroundTestBack(card, back);
     if (isUnderground(card)) return psychedelic.back(card, {make,format,favoriteAction});
-    if (isToppsPlayer(card) || isToppsUniform(card)) return toppsBack(card);
+    if (card.type==='topps-1969-player'||isToppsPlayer(card) || isToppsUniform(card)) return toppsBack(card);
     if (isTeamSeason(card)) return teamSeasonBack(card, back);
     // A compact archival player dossier. Keep peak-year data distinct from
     // career averages, and use dashes rather than inventing missing figures.
@@ -1511,7 +1538,7 @@
       row.append(head,track);block.appendChild(row);
     };
     add('Overall set',collected,all.length);
-    const rows = series===1?toppsCompletionTiers:series===3?undergroundCompletionTiers:completionTiers;
+    const rows = series===4?topps69Tiers:series===1?toppsCompletionTiers:series===3?undergroundCompletionTiers:completionTiers;
     for (const tier of rows) {
       const stat=totals[tier.id];
       if(!stat)continue;
@@ -1522,9 +1549,9 @@
           add('↳ '+teamVariantName({teamVariant:variant}),editions.filter(card=>card.owned).length,editions.length,true);
         }
       }
-      if(tier.id==='topps-1968'||tier.id==='underground-1968') {
+      if(tier.id==='topps-1969'||tier.id==='topps-1968'||tier.id==='underground-1968') {
         const rookies=all.filter(card=>card.rarity===tier.id&&card.rookie);
-        add(tier.id==='topps-1968'?'↳ Rookies':'↳ New Breed rookies',rookies.filter(card=>card.owned).length,rookies.length,true);
+        add(tier.id.startsWith('topps-')?'↳ Rookies':'↳ New Breed rookies',rookies.filter(card=>card.owned).length,rookies.length,true);
       }
     }
     return block;
@@ -1532,6 +1559,7 @@
   function showAllCollections() {
     const fragment = document.createDocumentFragment();
     for (const collection of CARD_COLLECTIONS) {
+      if(collection.series===4&&!api.status.topps69Available)continue;
       const tile = make('button', 'dbl-cards-series-tile');
       tile.type = 'button';
       tile.setAttribute('aria-label', 'Open ' + collection.name +
@@ -1541,12 +1569,12 @@
       const cover = make('span', 'dbl-cards-card is-sealed dbl-cards-series-cover');
       cover.setAttribute('aria-hidden', 'true');
       const inner = make('span', 'dbl-cards-inner');
-      if (collection.series === 1) {
+      if (collection.series === 1||collection.series===4) {
         // Cover art may show the set; actual sealed pack backs stay identical.
         const printed = make('span', 'dbl-cards-face dbl-cards-front dbl-topps-collection-preview');
-        printed.appendChild(make('strong', 'dbl-topps-preview-date', '1968'));
+        printed.appendChild(make('strong', 'dbl-topps-preview-date', collection.series===4?'1969':'1968'));
         printed.appendChild(make('strong', 'dbl-topps-preview-wordmark', 'TOPPS'));
-        printed.appendChild(make('span', 'dbl-topps-preview-subtitle', 'TEST ISSUE'));
+        printed.appendChild(make('span', 'dbl-topps-preview-subtitle', collection.series===4?'PLAYER ISSUE':'TEST ISSUE'));
         inner.appendChild(printed);
         cover.classList.remove('is-sealed');
       } else if (collection.series === 3) {
@@ -2153,27 +2181,28 @@
     return button;
   }
   function newPackArt(tearing = false, type = packType, sealedCard = false) {
-    const topps = type === 'topps-1968';
+    const topps69=type==='topps-1969';
+    const topps = type === 'topps-1968'||topps69;
     const background = type === 'background-test';
     const underground = type === 'underground-1968';
     const pack = make(sealedCard ? 'span' : 'div', 'dbl-cards-pack' +
       (tearing ? ' is-ripping' : '') + (sealedCard ? ' is-card-wrapper' : ''));
     pack.dataset.packType = type;
     pack.appendChild(make('span', 'dbl-cards-pack-crest',
-      underground ? 'DBL / FREE PRESS' : background ? 'DBL / EXPERIMENT' : topps ? 'DBL / 1968' : 'DBL / 1916'));
+      underground ? 'DBL / FREE PRESS' : background ? 'DBL / EXPERIMENT' : topps69?'DBL / 1969':topps ? 'DBL / 1968' : 'DBL / 1916'));
     pack.appendChild(make('strong', 'dbl-cards-pack-name',
       underground ? 'UNDERGROUND' : background ? 'MASK' : topps ? 'TOPPS' : 'LEGACY'));
     pack.appendChild(make('span', 'dbl-cards-pack-shape',
-      underground ? '✿' : background ? '02' : topps ? '68' : '◇'));
+      underground ? '✿' : background ? '02' : topps69?'69':topps ? '68' : '◇'));
     pack.appendChild(make('span', 'dbl-cards-pack-series',
       underground ? '1968 · THE UNDERGROUND' :
       background ? 'SERIES 2 · BACKGROUND TEST' :
-        topps ? '1968 · TEST ISSUE' :
+        topps69?'1969 · PLAYER ISSUE':topps ? '1968 · TEST ISSUE' :
         'SERIES ' + api.currentSeries + ' · THE COLLECTOR SERIES'));
     pack.appendChild(make('span', 'dbl-cards-pack-guarantee',
       sealedCard ? 'TAP TO REVEAL' : underground ? '5 CARDS · 20% HEADLINERS!' :
       background ? '5 CARDS · CURRENT OVR 50+' :
-        topps ? '5 CARDS · 1968 TOPPS ONLY' : '5 CARDS · RANDOM PULLS'));
+        topps69?'5 CARDS · TOPPS 1969':topps ? '5 CARDS · 1968 TOPPS ONLY' : '5 CARDS · RANDOM PULLS'));
     pack.appendChild(make('span', 'dbl-cards-pack-tear'));
     return pack;
   }
@@ -2532,6 +2561,7 @@
       [tier.id, {label: tier.label, possible: 0, collected: 0}]));
     const all = [];
     let collected = 0;
+    if(series===4){const all=api.checklistTopps69.map(c=>({...c,team:c.teamName,franchiseKey:'tid:'+c.tid,franchiseName:c.franchiseName||c.teamName,label:c.rookie?'Topps 1969 Rookie':'Topps 1969 Base',owned:owned.has(c.id),copies:owned.get(c.id)?.count||0}));const collected=all.filter(c=>c.owned).length;return {all,collected,totals:{'topps-1969':{label:'Base players',possible:all.length,collected}}};}
     if (series === 3) {
       const all = [], totals = Object.fromEntries(undergroundCompletionTiers.map(t =>
         [t.id, {label:t.label, possible:0, collected:0}]));
@@ -2804,19 +2834,21 @@
 
   function showChecklist() {
     if (activeCardsSubtab !== CHECKLIST_TAB_INDEX || panel.hidden) return;
+    const topps69=activeChecklistSeries===4;
+    if(topps69&&!api.status.topps69Available)activeChecklistSeries=0;
     const topps = activeChecklistSeries === 1, underground = activeChecklistSeries === 3;
-    checklistSeriesContext.textContent = underground
+    checklistSeriesContext.textContent = topps69?'Topps 1969 · Player issue':underground
       ? '1968 Underground · Free Press Issue' : topps
         ? '1968 Topps · Test Issue' : 'Series 0 · Original FLAGSHIP set';
-    checklistDescription.textContent = underground
+    checklistDescription.textContent = topps69?'Every eligible 1969 player, including rookies.':underground
       ? 'Every eligible 1968 player as a psychedelic base card and a Headliners! insert, plus selected They Call Him… nickname cards.' : topps
       ? 'Every 1968-active player, including rookies, and home/away uniform inserts from the uploaded league archive.'
       : 'Every obtainable player edition and every eligible Base, Bronze, Silver and Gold Team Season insert. Editions check off when collected.';
-    checklistFranchiseDescription.textContent = underground
+    checklistFranchiseDescription.textContent = topps69?'1969 player completion by franchise.':underground
       ? '1968 Underground Base, Headliners!, and curated They Call Him… editions by historical franchise; duplicates count once.' : topps
       ? '1968 Topps player and uniform completion, grouped by 1968 franchise. Duplicates count once.'
       : 'Completion by franchise, including peak-season player editions and historical Team Season inserts. Name changes stay grouped; duplicates count once.';
-    checklistNote.textContent = underground
+    checklistNote.textContent = topps69?'Base player cards only. R identifies rookies. Duplicate cards count once.':underground
       ? 'Each eligible 1968 player has Base and Headliners! editions. They Call Him… contains only selected players with approved nicknames. If at least one is eligible, Underground-only pack slots are 90% Base, 5% Headliners!, and 5% nicknames; without eligible nicknames the split is 95% Base and 5% Headliners!. No inserts are guaranteed. Rookie indicators and saved collections remain unchanged.' : topps
       ? 'One plain-paper 1968 Topps card per eligible player, with rookie styling for first-season players, plus one home and one away uniform placeholder per 1968 team. No Chrome or Refractor tiers; rare autograph variations can appear but are not required for standard set completion. The checklist comes from the uploaded league export; owned cards remain saved even when that file is unloaded.'
       : 'One entry per player and standard eligible rarity: Base 35+, Chrome 45+, Refractor 55+, and Black Label 60+ peak OVR. Team Season Base is available for every season; Bronze for playoff teams, Silver for finalists, Gold for champions. Each finish is a separate collectible edition. Autographs remain separate; duplicates count once. Owned cards missing from a newer export stay in My Collection.';
@@ -2848,7 +2880,8 @@
     const progress = all.length ? collected / all.length * 100 : 0;
     checklistCounter(checklistStats, 'Overall · ' + progress.toFixed(1) + '%',
       collected, all.length);
-    if (activeChecklistSeries === 3) {
+    if(activeChecklistSeries===4){const t=totals['topps-1969'];checklistCounter(checklistStats,t.label,t.collected,t.possible);}
+    else if (activeChecklistSeries === 3) {
       for (const tier of undergroundCompletionTiers) {
         const t = totals[tier.id];
         checklistCounter(checklistStats, t.label, t.collected, t.possible);
@@ -3274,6 +3307,7 @@
   }
   mixedPackType.addEventListener('click', () => choosePackType('mixed'));
   toppsPackType.addEventListener('click', () => choosePackType('topps-1968'));
+  topps69PackType.addEventListener('click',()=>{if(api.status.topps69Available)choosePackType('topps-1969');});
   undergroundPackType.addEventListener('click', () => choosePackType('underground-1968'));
   backgroundPackType.addEventListener('click', () => choosePackType('background-test'));
   openBtn.addEventListener('click', openPack);
