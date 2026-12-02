@@ -1,0 +1,18 @@
+/* Series 0 event archive: blank photo aperture, vintage cream stock. */
+.dbl-cards-card .dbl-moment-front,.dbl-cards-card .dbl-moment-back {
+  box-sizing:border-box; background:linear-gradient(145deg,#f1e6cd,#d8c19b);
+  color:#392719; border:1px solid #aa9170; padding:6%; text-align:center;
+  display:grid; gap:2%; font-family:Georgia,serif; border-radius:0;
+}
+.dbl-cards-card .dbl-moment-front {grid-template-rows:7% 13% minmax(0,1fr) 16% 10%;}
+.dbl-moment-front::before,.dbl-moment-back::before {content:none;}
+.dbl-moment-brand {font:900 4.7cqw/1.1 Georgia,serif;letter-spacing:.09em;border-bottom:1px solid #aa9170;align-content:center;}
+.dbl-moment-year {font:900 15cqw/1 Georgia,serif;align-content:center;}
+.dbl-moment-photo {display:block;min-height:0;background:#f8f4e9;border:1px solid #a99678;overflow:hidden;}
+.dbl-moment-photo img {width:100%;height:100%;object-fit:contain;display:block;}
+.dbl-moment-title {font:900 7.6cqw/1.08 Georgia,serif;align-content:center;text-wrap:balance;overflow-wrap:anywhere;}
+.dbl-moment-subtitle {font:700 4.6cqw/1.15 Georgia,serif;align-content:center;text-wrap:balance;}
+.dbl-cards-card .dbl-moment-back {grid-template-rows:8% 17% 8% minmax(0,1fr) 8%;}
+.dbl-moment-date {font:800 4.6cqw/1.15 Arial,sans-serif;align-content:center;border-bottom:1px solid #aa9170;}
+.dbl-moment-story {font:400 5.1cqw/1.28 Georgia,serif;text-align:left;align-content:center;overflow-wrap:break-word;}
+.dbl-moment-imprint {font:800 3.4cqw/1.1 Arial,sans-serif;align-content:center;text-align:left;padding-right:18%;}

@@ -51,6 +51,10 @@
   // One independent Team Season insert roll per eligible pack slot.
   // Its roll never changes the standard player-card rarity weights.
   const TEAM_INSERT_RATE = .03;
+  const MOMENT_RATE = .02;
+  const MOMENT = Object.freeze({id:'moment',label:'Moments',insert:true});
+  const moments = window.DBLMoments || [];
+  const momentById = new Map(moments.map(card => [card.id,card]));
   // Per-edition relative draw weights inside the unchanged 3% Team Season roll.
   // For the SAME historical team-season: Base > Bronze > Silver > Gold.
   const TEAM_VARIANT_WEIGHTS = Object.freeze({
@@ -195,7 +199,7 @@
     return merged;
   }
   const tierIndex = Object.fromEntries(RARITIES.map((r, i) => [r.id, i]));
-  const tierMap = Object.fromEntries([...RARITIES, TEAM_INSERT, TOPPS_PLAYER, TOPPS_UNIFORM, BACKGROUND_TEST, UNDERGROUND_BASE, UNDERGROUND_HEADLINER, UNDERGROUND_NICKNAME].map(r => [r.id, r]));
+  const tierMap = Object.fromEntries([...RARITIES, TEAM_INSERT, TOPPS_PLAYER, TOPPS_UNIFORM, BACKGROUND_TEST, UNDERGROUND_BASE, UNDERGROUND_HEADLINER, UNDERGROUND_NICKNAME, MOMENT].map(r => [r.id, r]));
   const number = x => x == null || x === '' ? null : Number.isFinite(Number(x)) ? Number(x) : null;
   const integer = x => Number.isInteger(number(x)) ? number(x) : null;
   const str = x => typeof x === 'string' ? x.trim() : '';
@@ -735,6 +739,12 @@
       return localWrite(state);
     }
   }
+  function normalizeMoment(row, qty, origins) {
+    const canonical = momentById.get(row.id);
+    if (!canonical || row.rarity !== 'moment' || row.autograph === true) return null;
+    return {...canonical, count:qty, sourceCounts:origins,
+      favorite:row.favorite === true, lastAddedAt:acquisitionTime(row.lastAddedAt)};
+  }
   function parseState(value) {
     collection = new Map();
     for (const row of Array.isArray(value?.items) ? value.items : []) {
@@ -744,6 +754,20 @@
       const origins = sourceCounts(row?.sourceCounts,
         savedCount + sumSourceCounts(spent));
       const qty = netCopies(origins, spent);
+      if (row?.type === 'moment') {
+        const item = normalizeMoment(row, qty, origins);
+        if (!item) continue;
+        item.tradeSpent = spent;
+        const old = collection.get(item.id);
+        if (old) {
+          old.sourceCounts = unionSourceCounts(old.sourceCounts,item.sourceCounts);
+          old.tradeSpent = unionSourceCounts(old.tradeSpent || {},spent);
+          old.count = netCopies(old.sourceCounts,old.tradeSpent);
+          old.favorite ||= item.favorite;
+          old.lastAddedAt = Math.max(old.lastAddedAt || 0,item.lastAddedAt);
+        } else collection.set(item.id,item);
+        continue;
+      }
       if (row?.type === 'background-test') {
         const item = normalizeBackgroundTest(row, qty, origins);
         if (!item) continue;
@@ -928,7 +952,10 @@
           (qty === 0 && sumSourceCounts(spent) === 0))
         throw Error('The backup contains inconsistent traded-card counts.');
       let item;
-      if (row.type === 'background-test') {
+      if (row.type === 'moment') {
+        item = normalizeMoment(row,qty,origins);
+        if (!item) throw Error('Invalid Moments insert.');
+      } else if (row.type === 'background-test') {
         if (row.autograph === true && !canAutograph(row))
           throw Error('The backup contains an ineligible Background Test autograph.');
         item = normalizeBackgroundTest(row, qty, origins);
@@ -968,7 +995,7 @@
         const pid = integer(row.pid);
         const rarity = OLD_RARITY[row.rarity] || row.rarity;
         if (row.type || pid === null || pid < 0 ||
-            !tierMap[rarity] || rarity === TEAM_INSERT.id)
+            !tierMap[rarity] || rarity === TEAM_INSERT.id || rarity === MOMENT.id)
           throw Error('The backup contains an invalid player edition.');
         if (row.autograph === true && !canAutograph({pid,rarity,series:CARD_SERIES}))
           throw Error('The backup contains an ineligible autographed player edition.');
@@ -1484,7 +1511,7 @@
     if (packType !== 'mixed' && packType !== 'topps-1968' &&
         packType !== 'background-test' && packType !== 'underground-1968') return [];
     const taken = new Set(), takenTeamIds = new Set(), takenToppsIds = new Set();
-    const takenUndergroundPids = new Set(), takenUndergroundIds = new Set();
+    const takenUndergroundPids = new Set(), takenUndergroundIds = new Set(), takenMoments = new Set();
     const picks = [];
     const startingPity = {...pity};
     const nextPity = {...pity};
@@ -1575,6 +1602,15 @@
           }
         }
         const undergroundStart = teamChance + toppsChance;
+        const momentStart = undergroundStart + undergroundBaseChance + undergroundHeadlinerChance;
+        if (roll >= momentStart && roll < momentStart + MOMENT_RATE && moments.length) {
+          const available = moments.filter(card => !takenMoments.has(card.id));
+          const source = available.length ? available : moments;
+          const card = source[Math.floor(Math.random()*source.length)];
+          takenMoments.add(card.id);
+          picks.push({...card,count:1});
+          continue;
+        }
         if (roll >= undergroundStart &&
             roll < undergroundStart + undergroundBaseChance +
               undergroundHeadlinerChance) {
@@ -1637,6 +1673,8 @@
           updateUnderground(owned, card);
         } else if (card.type === 'topps-player' || card.type === 'topps-uniform') {
           updateTopps(owned, card);
+        } else if (card.type === 'moment') {
+          Object.assign(owned, momentById.get(card.id));
         } else if (card.type === 'team-season') {
           updateTeamSeason(owned, card);
         } else {
@@ -1979,6 +2017,7 @@
   }
   function marketValue(card) {
     if (!market?.value || !card) return 0;
+    if (card.type === 'moment') return 0.85;
     const year = activeSeason ?? integer(card.era) ?? TOPPS_YEAR;
     const profile = marketProfiles.get(integer(card.pid)) || null;
     const team = card.type === 'topps-uniform'
@@ -2038,7 +2077,7 @@
     }
     for (const card of [...toppsPlayerPool, ...toppsUniformPool,
       ...undergroundBasePool, ...undergroundHeadlinerPool,
-      ...undergroundNicknamePool, ...teamSeasonPool])
+      ...undergroundNicknamePool, ...teamSeasonPool, ...moments])
       add(card);
     catalogFile = poolFile;
     marketOffersFile = null;
@@ -2203,7 +2242,7 @@
   }
   const api = Object.freeze({
     currentSeries: CARD_SERIES,
-    rarities: [...RARITIES, TEAM_INSERT, TOPPS_PLAYER, TOPPS_UNIFORM, BACKGROUND_TEST, UNDERGROUND_BASE, UNDERGROUND_HEADLINER, UNDERGROUND_NICKNAME].map(r => Object.freeze({
+    rarities: [...RARITIES, TEAM_INSERT, TOPPS_PLAYER, TOPPS_UNIFORM, BACKGROUND_TEST, UNDERGROUND_BASE, UNDERGROUND_HEADLINER, UNDERGROUND_NICKNAME, MOMENT].map(r => Object.freeze({
       ...r, minOvr: MIN_OVR_BY_RARITY[r.id]
     })),
     exportCollection, previewCollectionMerge, mergeCollection,
@@ -2240,6 +2279,7 @@
       }));
     },
     // Read-only historical team season catalog for Checklist completion.
+    get checklistMoments() { return moments.map(card => ({...card})); },
     get checklistTeamSeasons() {
       return teamSeasonPool.map(card => ({
         id: card.id, tid: card.tid, era: card.era, name: card.name,
@@ -2281,6 +2321,7 @@
       return backgroundTestByPid.get(card.pid)?.imageFallback || '';
     },
     findPhoto(card) {
+      if (card?.type === 'moment') return momentById.get(card.id)?.photo || '';
       if (card?.type === 'background-test')
         return backgroundTestByPid.get(card.pid)?.image || card.photo || '';
       if (card?.type === 'topps-player') return toppsById.get(baseCardId(card))?.image || card.photo || '';

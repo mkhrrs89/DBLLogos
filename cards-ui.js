@@ -135,6 +135,7 @@
   // pack odds, underlying editions and hidden-rarity behavior are unchanged.
   tierIndex['topps-1968-uniform'] = 1.5;
   tierIndex['team-season'] = .75;
+  tierIndex['moment'] = 1.7;
   tierIndex['topps-1968'] = .5;
   tierIndex['background-test'] = .25;
   tierIndex['underground-1968'] = .52;
@@ -160,7 +161,7 @@
   // progress totals, even for players who meet their hidden requirements.
   const checklistTiers = api.rarities.filter(r => !r.mythical && !r.insert);
   const insertTier = api.rarities.find(r => r.insert);
-  const completionTiers = insertTier ? [...checklistTiers, insertTier] : checklistTiers;
+  const completionTiers = [...checklistTiers, ...(insertTier ? [insertTier] : []), api.rarities.find(r => r.id === 'moment')];
   const toppsCompletionTiers = api.rarities.filter(r =>
     r.id === 'topps-1968' || r.id === 'topps-1968-uniform');
   const undergroundCompletionTiers = api.rarities.filter(r =>
@@ -1286,7 +1287,35 @@
     return String(hash % editionSize + 1).padStart(3, '0') + '/' + editionSize;
   }
 
+  function momentFront(card) {
+    const front = make('span','dbl-cards-face dbl-cards-front dbl-moment-front');
+    front.appendChild(make('strong','dbl-moment-brand','MOMENTS · SERIES 0'));
+    front.appendChild(make('strong','dbl-moment-year',card.era));
+    const photo = make('span','dbl-moment-photo');
+    const url = api.findPhoto(card);
+    if (url) {
+      const img = make('img','');
+      img.alt = ''; img.src = url; img.loading = 'lazy';
+      img.addEventListener('error',()=>img.remove());
+      photo.appendChild(img);
+    }
+    front.appendChild(photo);
+    front.appendChild(make('strong','dbl-moment-title',card.name));
+    front.appendChild(make('span','dbl-moment-subtitle',card.subtitle));
+    return front;
+  }
+  function momentBack(card,back) {
+    back.classList.add('dbl-moment-back');
+    back.appendChild(make('strong','dbl-moment-brand','DBL · MOMENTS'));
+    back.appendChild(make('strong','dbl-moment-title',card.name));
+    back.appendChild(make('span','dbl-moment-date',card.date));
+    back.appendChild(make('span','dbl-moment-story',card.story));
+    back.appendChild(make('span','dbl-moment-imprint','SERIES 0 · LEAGUE ARCHIVE'));
+    back.appendChild(favoriteAction(card));
+    return back;
+  }
   function frontOf(card) {
+    if (card.type === 'moment') return momentFront(card);
     if (isBackgroundTest(card)) return backgroundTestFront(card);
     if (isUnderground(card)) return psychedelic.front(card, {make,art});
     if (isToppsPlayer(card)) return toppsPlayerFront(card);
@@ -1392,6 +1421,7 @@
       back.appendChild(make('span', 'dbl-cards-back-tap', 'TAP TO REVEAL'));
       return back;
     }
+    if (card.type === 'moment') return momentBack(card,back);
     if (isBackgroundTest(card)) return backgroundTestBack(card, back);
     if (isUnderground(card)) return psychedelic.back(card, {make,format,favoriteAction});
     if (isToppsPlayer(card) || isToppsUniform(card)) return toppsBack(card);
@@ -2536,6 +2566,14 @@
         });
       }
     }
+    for (const card of api.checklistMoments) {
+      const item = owned.get(card.id);
+      totals.moment.possible++;
+      if (item) {totals.moment.collected++; collected++;}
+      all.push({...card,team:card.teamName,peak:null,label:'Moments',
+        franchiseKey:'moments',franchiseName:'Historical Moments',
+        owned:!!item,copies:item?.count || 0});
+    }
     const seasons = activeChecklistSeries === api.currentSeries
       ? api.checklistTeamSeasons : [];
     if (insertTier) {
@@ -2786,6 +2824,7 @@
         const t = totals[insertTier.id];
         checklistCounter(checklistStats, 'Team Season inserts', t.collected, t.possible);
       }
+      checklistCounter(checklistStats,'Moments',totals.moment.collected,totals.moment.possible);
     }
     // Compute from the complete eligible Series checklist, not from the
     // player search, ownership, rarity filters or pagination.
@@ -2840,7 +2879,7 @@
         'EST. ' + marketMoney(api.marketValue(card))));
       entry.appendChild(details);
       entry.appendChild(make('span', 'dbl-cards-checklist-ovr',
-        card.type === 'team-season' ? 'TEAM' :
+        card.type === 'moment' ? 'EVENT' : card.type === 'team-season' ? 'TEAM' :
           card.type === 'topps-uniform' ? 'KIT' :
           card.type === 'topps-player' ? '1968' : 'OVR ' + card.peak));
       const edition = make('span', 'dbl-cards-checklist-edition', card.label);
