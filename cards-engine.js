@@ -264,6 +264,7 @@
   let undergroundBasePool = [], undergroundHeadlinerPool = [], undergroundNicknamePool = [], undergroundById = new Map();
   // Derived from the uploaded file, never stored in the collection.
   let marketProfiles = new Map();
+  let archive1968 = null, currentPortraits = new Map();
   let collection = new Map(), packs = 0, collectionLoaded = false;
   let marketTaken = new Set(), trading = false;
   let packSources = {}, mergingCollection = false, deletingCards = false;
@@ -381,6 +382,7 @@
     };
   }
   function updateUnderground(target, fresh) {
+    if (archive1968?.locked) return applyArchiveCard(target);
     let changed = false;
     for (const key of ['name','firstName','lastName','team','teamName',
       'franchiseName','teamLogo','tid','pos','jersey','rookie','college',
@@ -457,6 +459,7 @@
     };
   }
   function updateTopps(target, fresh) {
+    if (archive1968?.locked) return applyArchiveCard(target);
     let changed = false;
     for (const key of ['name','firstName','lastName','jersey','team','teamName',
       'franchiseName','teamLogo','tid','pos','rookie','draftPick','ovr','gp','ppg','rpg','apg',
@@ -748,7 +751,50 @@
     return {...canonical, count:qty, sourceCounts:origins,
       favorite:row.favorite === true, lastAddedAt:acquisitionTime(row.lastAddedAt)};
   }
+  const vintage1968 = card => ['topps-player','topps-uniform','underground-player'].includes(card?.type);
+  const archiveFields = ['id','type','rarity','series','era','pid','tid','name','firstName','lastName','jersey','team','teamName','franchiseName','teamLogo','pos','rookie','draftPick','draftYear','college','rookieRank','ovr','gp','ppg','rpg','apg','uniform','uniformImage','nickname'];
+  function archiveCard(card) {
+    const result = {};
+    for (const key of archiveFields) if (card[key] !== undefined) result[key] = card[key];
+    result.teamLogo = photoUrl(card.logo || card.teamLogo);
+    return result;
+  }
+  function validateArchive(raw) {
+    if (raw == null) return null;
+    if (raw.year !== TOPPS_YEAR || typeof raw.locked !== 'boolean' || !Array.isArray(raw.cards) || raw.cards.length > 50000)
+      throw Error('Invalid 1968 card archive.');
+    const seen = new Set(), cards = [];
+    for (const row of raw.cards) {
+      const clean = row?.type === 'underground-player' ? normalizeUnderground(row,1,{}) : normalizedTopps(row,1,{});
+      if (!clean || row.autograph === true || clean.id !== row.id || seen.has(clean.id))
+        throw Error('Invalid or duplicate 1968 archive edition.');
+      seen.add(clean.id);
+      cards.push(archiveCard({...clean,teamLogo:photoUrl(row.teamLogo),college:str(row.college),draftYear:integer(row.draftYear)}));
+    }
+    if (!cards.length) throw Error('Empty 1968 archive.');
+    return {year:TOPPS_YEAR,locked:raw.locked,cards};
+  }
+  function preferredArchive(local,incoming) {
+    // A finalized local archive cannot be replaced by a later export or import.
+    return local?.locked ? local : incoming?.locked ? incoming : local || incoming;
+  }
+  function applyArchiveCard(target, archive = archive1968) {
+    if (!archive?.locked || !vintage1968(target)) return false;
+    const canonical = archive.cards.find(card => card.id === baseCardId(target));
+    if (!canonical) return false;
+    let changed = false;
+    for (const key of archiveFields) {
+      if (key === 'id') continue;
+      if (target[key] !== canonical[key]) {
+        if (canonical[key] === undefined) delete target[key]; else target[key] = canonical[key];
+        changed = true;
+      }
+    }
+    return changed;
+  }
   function parseState(value) {
+    try { archive1968 = validateArchive(value?.archive1968); }
+    catch (error) { console.warn('Invalid 1968 archive; preserving owned cards.',error); archive1968 = null; }
     collection = new Map();
     for (const row of Array.isArray(value?.items) ? value.items : []) {
       const savedCount = integer(row?.count);
@@ -892,6 +938,7 @@
         if (!existing.photo && item.photo) existing.photo = item.photo;
       } else collection.set(id, item);
     }
+    for (const item of collection.values()) applyArchiveCard(item);
     packs = Math.max(0, integer(value?.packs) ?? 0);
     packSources = sourceCounts(value?.packSources, packs);
     packs = sumSourceCounts(packSources);
@@ -902,7 +949,7 @@
           .slice(-4000) : []);
   }
   function snapshot() {
-    return {version: STATE_VERSION, packs, packSources: {...packSources},
+    return {version: STATE_VERSION, archive1968, packs, packSources: {...packSources},
       pity: {...pity},
       marketTaken:[...marketTaken],
       items: [...collection.values()].map(i => ({
@@ -1046,7 +1093,8 @@
         incomingMarketTaken.add(token);
       }
     }
-    return {cards, packSources: incomingPacks, pity: incomingPity,
+    const importedArchive = validateArchive(backup.archive1968);
+    return {cards, archive1968:importedArchive, packSources: incomingPacks, pity: incomingPity,
       playerValueMultipliers:incomingMultipliers, marketTaken:incomingMarketTaken};
   }
 
@@ -1054,6 +1102,7 @@
     if (deletingCards) throw Error('Wait for the selected-card deletion to finish.');
     if (!collectionLoaded) throw Error('Your collection is still restoring.');
     const incoming = validateImportBackup(backup);
+    const nextArchive = preferredArchive(archive1968,incoming.archive1968);
     const multiplierPreview = incoming.playerValueMultipliers === null
       ? {added:0,updated:0,changed:false}
       : market.previewPlayerMultiplierMerge(incoming.playerValueMultipliers);
@@ -1144,6 +1193,8 @@
         }
       }
     }
+    for (const item of next.values()) if (applyArchiveCard(item,nextArchive)) refreshed = true;
+    if (nextArchive !== archive1968) refreshed = true;
     const nextMarketTaken = new Set([...marketTaken, ...incoming.marketTaken]);
     while (nextMarketTaken.size > 4000)
       nextMarketTaken.delete(nextMarketTaken.values().next().value);
@@ -1171,7 +1222,7 @@
       totalPacks: nextPacks,
       unchanged: !cardChanged && !multiplierPreview.changed
     };
-    return {info, next, nextPacks, nextPackSources, nextPity, cardChanged,
+    return {info, next, nextArchive, nextPacks, nextPackSources, nextPity, cardChanged,
       nextMarketTaken, playerValueMultipliers:incoming.playerValueMultipliers};
   }
 
@@ -1192,7 +1243,7 @@
     try {
       if (plan.cardChanged) {
         const state = {
-          version: STATE_VERSION, packs: plan.nextPacks,
+          version: STATE_VERSION, archive1968:plan.nextArchive, packs: plan.nextPacks,
           packSources: {...plan.nextPackSources}, pity: {...plan.nextPity},
           marketTaken:[...plan.nextMarketTaken],
           items: [...plan.next.values()].map(item => ({
@@ -1210,6 +1261,7 @@
           return {...plan.info, saved:false};
         }
         collection = plan.next;
+        archive1968 = plan.nextArchive;
         marketTaken = plan.nextMarketTaken;
         packSources = plan.nextPackSources;
         packs = plan.nextPacks;
@@ -1278,6 +1330,10 @@
     if (!collectionLoaded || mergingCollection || deletingCards || trading || !poolFile || !collection.size) return;
     let modified = false;
     for (const item of collection.values()) {
+      if (archive1968?.locked && vintage1968(item)) {
+        if (applyArchiveCard(item)) modified = true;
+        continue;
+      }
       if (item.type === 'background-test') {
         const live = backgroundTestByPid.get(item.pid);
         if (live && updateBackgroundTest(item, live)) modified = true;
@@ -1353,7 +1409,7 @@
     if (!collectionLoaded || mergingCollection || deletingCards || trading) return false;
     // Serialize the reset behind any in-flight pack saves so an older write
     // can never resurrect cards after the user clears them.
-    const empty = {version: STATE_VERSION, packs: 0, packSources: {},
+    const empty = {version: STATE_VERSION, archive1968, packs: 0, packSources: {},
       pity: emptyPity(), marketTaken:[], items: []};
     saveQueue = saveQueue.catch(() => {}).then(() => writeState(empty));
     const cleared = await saveQueue;
@@ -1383,7 +1439,7 @@
     const deletedCards = removed.reduce((n, card) => n + card.count, 0);
     const next = new Map([...collection].filter(([id]) => !unique.has(id)));
     const state = {
-      version:STATE_VERSION, packs, packSources:{...packSources},
+      version:STATE_VERSION, archive1968, packs, packSources:{...packSources},
       pity:{...pity}, marketTaken:[...marketTaken],
       items:[...next.values()].map(item => ({
         ...item, sourceCounts:{...item.sourceCounts},
@@ -1786,6 +1842,8 @@
     notify();
     const current = () => fileVersion === version && currentFile === file;
     try {
+      await ready;
+      if (!current()) return;
       const attrs = await reader.readTopLevelValue(file, 'gameAttributes') || {};
       if (!current()) return;
       const season = integer(attrs.season);
@@ -1859,13 +1917,14 @@
       const toppsPlayers = [], seenTopps = new Set();
       const nextBackgroundPlayers = [], seenBackground = new Set();
       const nextMarketProfiles = new Map();
-      const nextPlayerNames = new Map();
+      const nextPlayerNames = new Map(), nextPortraits = new Map();
       await reader.forEachTopLevelArrayItem(file, 'players', player => {
         if (!current()) return;
         const playerPid = integer(player?.pid);
         if (playerPid !== null && playerPid >= 0 &&
             Number.isSafeInteger(playerPid))
           nextPlayerNames.set(playerPid, nameOf(player));
+        if (playerPid !== null && playerPid >= 0) nextPortraits.set(playerPid,photoUrl(player.imgURL) || photoUrl(player.imgURLSmall));
         const background = backgroundPlayerCard(player, season, teams);
         if (background && !seenBackground.has(background.pid)) {
           seenBackground.add(background.pid);
@@ -1947,6 +2006,38 @@
       toppsPlayers.sort((a, b) => a.name.localeCompare(b.name) || a.pid - b.pid);
       toppsUniforms.sort((a, b) => a.teamName.localeCompare(b.teamName) ||
         a.uniform.localeCompare(b.uniform));
+      // During 1968 retain the latest complete issued catalog. On the first
+      // later export prefer its final historical rows while retaining 1968
+      // roster members with zero games or missing historical fields.
+      if (!archive1968?.locked && season >= TOPPS_YEAR) {
+        const fresh = [...toppsPlayers,...toppsUniforms,...undergroundBase,...undergroundHeadliners,...undergroundNicknames].map(archiveCard);
+        const previous = new Map((archive1968?.cards || []).map(card => [card.id,card]));
+        const merged = new Map();
+        for (const card of fresh) {
+          const old = previous.get(card.id);
+          if (season > TOPPS_YEAR && old) {
+            // Preserve printed 1968 identity, including missing fields and logos.
+            // Final historical stats and ratings may be completed at rollover.
+            const final = {...old};
+            for (const key of ['gp','ppg','rpg','apg','ovr'])
+              if (card[key] != null) final[key] = card[key];
+            merged.set(card.id,final);
+          } else merged.set(card.id,card);
+        }
+        if (season > TOPPS_YEAR) for (const [id,card] of previous) if (!merged.has(id)) merged.set(id,card);
+        if (merged.size) archive1968 = {year:TOPPS_YEAR,locked:season>TOPPS_YEAR,cards:[...merged.values()]};
+      }
+      currentPortraits = nextPortraits;
+      if (archive1968?.locked) {
+        const editions = archive1968.cards.map(card => ({...card,count:1,
+          photo:photoUrl(nextPortraits.get(card.pid),true),image:nextPortraits.get(card.pid)||''}));
+        const replacePool = (target,predicate) => target.splice(0,target.length,...editions.filter(predicate));
+        replacePool(toppsPlayers,c=>c.type==='topps-player');
+        replacePool(toppsUniforms,c=>c.type==='topps-uniform');
+        replacePool(undergroundBase,c=>c.rarity===UNDERGROUND_BASE.id);
+        replacePool(undergroundHeadliners,c=>c.rarity===UNDERGROUND_HEADLINER.id);
+        replacePool(undergroundNicknames,c=>c.rarity===UNDERGROUND_NICKNAME.id);
+      }
       pool = players;
       poolByPid = new Map(players.map(p => [p.pid, p]));
       playerNamesByPid = nextPlayerNames;
@@ -1967,6 +2058,7 @@
       activeSeason = season;
       poolFile = file;
       refreshCollectedCards();
+      if (archive1968) void save();
     } catch (error) {
       if (!current()) return;
       console.warn('Could not load card player pool.', error);
@@ -1996,6 +2088,7 @@
   function received(file) {
     if (file === currentFile) return;
     currentFile = file || null;
+    currentPortraits = new Map();
     fileVersion++;
     poolFile = null;
     pool = [];
@@ -2314,6 +2407,7 @@
       return name && name !== 'Unknown player' ? name : '';
     },
     isRookie(card) {
+      if (vintage1968(card)) return card.rookie === true;
       if (card?.rookie === true) return true;
       // Older saved cards lack a rookie flag. Use the current export if it
       // happens to be the rookie's original season (no retroactive guessing).
@@ -2328,19 +2422,22 @@
       if (card?.type === 'moment') return momentById.get(card.id)?.photo || '';
       if (card?.type === 'background-test')
         return backgroundTestByPid.get(card.pid)?.image || card.photo || '';
-      if (card?.type === 'topps-player') return toppsById.get(baseCardId(card))?.image || card.photo || '';
-      if (card?.type === 'underground-player') return undergroundById.get(baseCardId(card))?.image || card.photo || '';
+      if (card?.type === 'topps-player' || card?.type === 'underground-player') {
+        if (currentPortraits.has(card.pid)) return currentPortraits.get(card.pid);
+        return card.photo || '';
+      }
       return poolByPid.get(card.pid)?.image || card.photo || '';
     },
-    findJersey(card) { return card?.jersey || poolByPid.get(card?.pid)?.jersey || ''; },
+    findJersey(card) { return vintage1968(card) ? card.jersey || '' : card?.jersey || poolByPid.get(card?.pid)?.jersey || ''; },
     findNameParts(card) {
-      const live = poolByPid.get(card?.pid);
+      const live = vintage1968(card) ? null : poolByPid.get(card?.pid);
       return {
         firstName: card?.firstName || live?.firstName || '',
         lastName: card?.lastName || live?.lastName || ''
       };
     },
     findTeamLogo(card) {
+      if (vintage1968(card) && archive1968?.locked) return archive1968.cards.find(c=>c.id===baseCardId(card))?.teamLogo || card.teamLogo || '';
       if (card?.type === 'team-season') {
         return teamSeasonById.get(card.id)?.logo || card.teamLogo || '';
       }
@@ -2359,7 +2456,7 @@
         toppsPoolSize: toppsById.size, backgroundTestPoolSize: backgroundTestPool.length,
         undergroundPoolSize: undergroundBasePool.length,
         undergroundNicknamePoolSize: undergroundNicknamePool.length,
-        season: activeSeason,
+        season: activeSeason, archive1968Locked:archive1968?.locked === true,
         problem, savedOK, packs, merging: mergingCollection,
         deletingCards, trading,
         unique: [...collection.values()].filter(c => c.count > 0).length,
