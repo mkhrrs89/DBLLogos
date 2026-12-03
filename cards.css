@@ -5013,3 +5013,7 @@
 .dbl-series-progress-fill{display:block;height:100%;border-radius:inherit;background:var(--accent);}
 .dbl-series-progress-row:first-child .dbl-series-progress-track{height:9px;}
 .dbl-series-progress-note{font-size:.72rem;color:var(--muted);text-align:center;}
+
+/* Match the printed Topps collection cover on unrevealed pack cards. */
+.dbl-cards-card.is-sealed .dbl-cards-back.dbl-topps-collection-preview::before,
+.dbl-cards-card.is-sealed .dbl-cards-back.dbl-topps-collection-preview::after { display: none; }
