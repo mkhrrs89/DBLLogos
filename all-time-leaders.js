@@ -3,6 +3,7 @@
   const LEADER_LIMIT = 10;
   const UNKNOWN_POSITION = 'UNK';
   const STAT_DEFINITIONS = [
+    { key: 'totalSeasons', title: 'Total Seasons', valueLabel: 'Seasons' },
     { key: 'gp', title: 'Games Played', valueLabel: 'GP' },
     { key: 'pts', title: 'Points', valueLabel: 'PTS' },
     { key: 'trb', title: 'Rebounds', valueLabel: 'REB' },
@@ -264,14 +265,15 @@
     if (!regularStats.length) return null;
 
     const seasons = regularStats
-      .map((row) => Number(row?.season))
-      .filter(Number.isFinite);
+      .map((row) => row?.season == null || row.season === '' ? NaN : Number(row.season))
+      .filter(Number.isInteger);
 
     return {
       pid: readOptionalNumber(player?.pid),
       name: getPlayerName(player),
       pos: getPlayerPosition(player),
       imgURL: normalizeImageUrl(player?.imgURL),
+      totalSeasons: new Set(seasons).size,
       careerStart: seasons.length ? Math.min(...seasons) : null,
       careerEnd: seasons.length ? Math.max(...seasons) : null,
       gp: sumStat(regularStats, 'gp'),
