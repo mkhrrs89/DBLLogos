@@ -5,6 +5,7 @@
   const STAT_DEFINITIONS = [
     { key: 'totalSeasons', title: 'Total Seasons', valueLabel: 'Seasons' },
     { key: 'gp', title: 'Games Played', valueLabel: 'GP' },
+    { key: 'playoffWins', title: 'Playoff Wins', valueLabel: 'Wins', qualification: 'Team wins in playoff seasons played (season-based credit)' },
     { key: 'pts', title: 'Points', valueLabel: 'PTS' },
     { key: 'trb', title: 'Rebounds', valueLabel: 'REB' },
     { key: 'ast', title: 'Assists', valueLabel: 'AST' },
@@ -205,10 +206,11 @@
 
   function buildAllTimeLeaders(league) {
     const playersByKey = new Map();
+    const playoffWinsByTeam = buildPlayoffWinsByTeam(league);
 
     for (const players of getLeaguePlayerCollections(league)) {
       for (const player of players) {
-        const summary = buildCareerSummary(player);
+        const summary = buildCareerSummary(player, playoffWinsByTeam);
         if (!summary || summary.gp <= 0) continue;
 
         const key = getPlayerKey(player, summary.name);
@@ -260,7 +262,51 @@
     ].filter(Array.isArray);
   }
 
-  function buildCareerSummary(player) {
+  function buildPlayoffWinsByTeam(league) {
+    const wins = new Map();
+    const valid = value => value != null && value !== '' && Number.isInteger(Number(value)) && Number(value) >= 0;
+    const put = (tid,season,value) => {
+      if (valid(tid) && valid(season) && valid(value))
+        wins.set(Number(tid)+'|'+Number(season),Number(value));
+    };
+    for (const team of Array.isArray(league.teams) ? league.teams : []) {
+      for (const row of Array.isArray(team.seasons) ? team.seasons : [])
+        put(team.tid,row.season,row.playoffWins ?? row.playoffWon);
+      for (const row of Array.isArray(team.stats) ? team.stats : [])
+        if (row.playoffs) put(team.tid,row.season,row.won ?? row.wins);
+    }
+    for (const row of Array.isArray(league.teamStats) ? league.teamStats : [])
+      if (row.playoffs) put(row.tid,row.season,row.won ?? row.wins);
+    // Completed series are another source when team statistics omit wins.
+    const seriesWins = new Map();
+    for (const season of Array.isArray(league.playoffSeries) ? league.playoffSeries : []) {
+      if (!valid(season.season)) continue;
+      for (const round of Array.isArray(season.series) ? season.series : [])
+        for (const matchup of Array.isArray(round) ? round : [])
+          for (const side of [matchup?.home,matchup?.away]) {
+            if (!side || !valid(side.tid) || !valid(side.won)) continue;
+            const key=Number(side.tid)+'|'+Number(season.season);
+            seriesWins.set(key,(seriesWins.get(key)||0)+Number(side.won));
+          }
+    }
+    for (const [key,value] of seriesWins) if (!wins.has(key)) wins.set(key,value);
+    return wins;
+  }
+  function careerPlayoffWins(player, wins) {
+    const seen = new Set();
+    let total = 0;
+    for (const row of Array.isArray(player?.stats) ? player.stats : []) {
+      if (!row?.playoffs || !(Number(row.gp)>0) || row.tid==null || row.season==null ||
+          !Number.isInteger(Number(row.tid)) || Number(row.tid)<0 ||
+          !Number.isInteger(Number(row.season))) continue;
+      const key=Number(row.tid)+'|'+Number(row.season);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      total += wins.get(key) || 0;
+    }
+    return total;
+  }
+  function buildCareerSummary(player, playoffWinsByTeam) {
     const regularStats = (Array.isArray(player?.stats) ? player.stats : [])
       .filter((row) => !row?.playoffs && Number(row?.gp) > 0);
 
@@ -276,6 +322,7 @@
       pos: getPlayerPosition(player),
       imgURL: normalizeImageUrl(player?.imgURL),
       totalSeasons: new Set(seasons).size,
+      playoffWins: careerPlayoffWins(player, playoffWinsByTeam),
       ...careerEfficiency(regularStats),
       careerStart: seasons.length ? Math.min(...seasons) : null,
       careerEnd: seasons.length ? Math.max(...seasons) : null,
