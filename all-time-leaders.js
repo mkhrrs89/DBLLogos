@@ -8,6 +8,8 @@
     { key: 'pts', title: 'Points', valueLabel: 'PTS' },
     { key: 'trb', title: 'Rebounds', valueLabel: 'REB' },
     { key: 'ast', title: 'Assists', valueLabel: 'AST' },
+    { key: 'astTovRatio', title: 'Assist / Turnover Ratio', valueLabel: 'AST/TOV', decimals: 2, qualification: '500+ assists in seasons with turnover data' },
+    { key: 'trueShootingPct', title: 'True Shooting Percentage', valueLabel: 'TS%', decimals: 1, suffix: '%', qualification: '1,000+ true shooting attempts' },
     { key: 'stl', title: 'Steals', valueLabel: 'STL' },
     { key: 'blk', title: 'Blocks', valueLabel: 'BLK' },
     { key: 'tp', title: '3-Pointers Made', valueLabel: '3PM' },
@@ -274,6 +276,7 @@
       pos: getPlayerPosition(player),
       imgURL: normalizeImageUrl(player?.imgURL),
       totalSeasons: new Set(seasons).size,
+      ...careerEfficiency(regularStats),
       careerStart: seasons.length ? Math.min(...seasons) : null,
       careerEnd: seasons.length ? Math.max(...seasons) : null,
       gp: sumStat(regularStats, 'gp'),
@@ -360,6 +363,22 @@
     if (typeof value !== 'string') return '';
     const position = value.trim().toUpperCase();
     return position || '';
+  }
+
+  // Use career totals rather than averaging individual season percentages.
+  // Historical seasons without recorded turnovers must not inflate AST/TOV.
+  function careerEfficiency(rows) {
+    const recorded = (row,key) => row?.[key] != null && row[key] !== '' &&
+      Number.isFinite(Number(row[key])) && Number(row[key]) >= 0;
+    const turnoverRows = rows.filter(row=>recorded(row,'ast') && recorded(row,'tov'));
+    const assists = sumStat(turnoverRows,'ast');
+    const turnovers = sumStat(turnoverRows,'tov');
+    const shootingRows = rows.filter(row=>['pts','fga','fta'].every(key=>recorded(row,key)));
+    const attempts = sumStat(shootingRows,'fga') + .44 * sumStat(shootingRows,'fta');
+    return {
+      astTovRatio: assists >= 500 && turnovers > 0 ? assists / turnovers : null,
+      trueShootingPct: attempts >= 1000 ? 100 * sumStat(shootingRows,'pts') / (2 * attempts) : null,
+    };
   }
 
   function sumStat(rows, stat) {
@@ -607,7 +626,7 @@
     const title = document.createElement('h3');
     title.textContent = stat.title;
     const label = document.createElement('span');
-    label.textContent = `Career ${stat.valueLabel}`;
+    label.textContent = `Career ${stat.valueLabel}` + (stat.qualification ? ` · ${stat.qualification}` : '');
     heading.append(title, label);
 
     if (!entries.length) {
@@ -694,7 +713,7 @@
       return number.toLocaleString(undefined, {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals,
-      });
+      }) + (stat.suffix || '');
     }
 
     return formatCareerTotal(number);
