@@ -5017,3 +5017,30 @@
 /* Match the printed Topps collection cover on unrevealed pack cards. */
 .dbl-cards-card.is-sealed .dbl-cards-back.dbl-topps-collection-preview::before,
 .dbl-cards-card.is-sealed .dbl-cards-back.dbl-topps-collection-preview::after { display: none; }
+
+/* Autograph editing is confined to the enlarged card, never the binder. */
+.dbl-auto-edit-launch,.dbl-auto-editor button {
+  border:1px solid #bca77b;background:#29241d;color:#fff1d4;border-radius:9px;padding:10px 16px;font:600 14px system-ui,sans-serif;cursor:pointer;
+}
+.dbl-auto-edit-launch {position:absolute;z-index:4;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);}
+.dbl-cards-lightbox.is-editing-autograph {flex-direction:column;gap:10px;}
+.dbl-cards-lightbox.is-editing-autograph .dbl-cards-lightbox-frame {
+  width:min(82vw,420px,calc((100dvh - 245px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * .70));
+  max-height:65dvh;
+}
+.dbl-cards-card.is-editing-autograph {touch-action:none;cursor:move;}
+.dbl-cards-card.is-editing-autograph .dbl-cards-autograph {outline:1px dashed rgba(1,43,185,.6);}
+.dbl-auto-editor {position:relative;z-index:4;width:min(95%,420px);box-sizing:border-box;padding:10px 12px;background:#201d19;color:#f8eedb;border:1px solid #75664d;border-radius:12px;font:13px system-ui,sans-serif;flex-shrink:0;}
+.dbl-auto-editor-row {display:grid;grid-template-columns:75px minmax(0,1fr) 48px;align-items:center;gap:8px;min-height:30px;}
+.dbl-auto-editor-row input {width:100%;min-width:0;accent-color:#d3bd90;}
+.dbl-auto-editor-row output {text-align:right;font-variant-numeric:tabular-nums;}
+.dbl-auto-editor-actions {display:flex;gap:8px;margin-top:5px;}
+.dbl-auto-editor-actions button {flex:1;padding:8px;}
+.dbl-auto-editor-actions button:last-child {background:#d3bd90;color:#211a12;}
+.dbl-auto-editor-message {text-align:center;margin-top:6px;font-size:11px;}
+.dbl-auto-edit-launch[hidden],.dbl-cards-lightbox-hint[hidden] {display:none!important;}
+@media (orientation:landscape) and (max-height:600px) {
+  .dbl-cards-lightbox.is-editing-autograph {flex-direction:row;}
+  .dbl-cards-lightbox.is-editing-autograph .dbl-cards-lightbox-frame {width:min(43vw,calc(85dvh * .70));max-height:none;}
+  .dbl-auto-editor {width:min(48vw,420px);max-height:90dvh;overflow:auto;}
+}
