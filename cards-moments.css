@@ -12,8 +12,8 @@
   gap:.65%;
 }
 .dbl-moment-front .dbl-moment-brand {align-content:start;padding-top:.4cqw;}
-.dbl-moment-front .dbl-moment-title {align-content:end;font-size:6.2cqw;line-height:1.02;min-height:0;}
-.dbl-moment-front .dbl-moment-subtitle {align-content:end;padding-bottom:.15cqw;font-size:3.8cqw;line-height:1.05;min-height:0;}
+.dbl-moment-front .dbl-moment-title {align-content:center;font-size:6.8cqw;line-height:1.02;min-height:0;}
+.dbl-moment-front .dbl-moment-subtitle {align-content:center;padding-bottom:.15cqw;font-size:3.8cqw;line-height:1.05;min-height:0;}
 .dbl-moment-front::before,.dbl-moment-back::before {content:none;}
 .dbl-moment-brand {font:900 4.7cqw/1.1 Georgia,serif;letter-spacing:.09em;border-bottom:1px solid #aa9170;align-content:center;}
 .dbl-moment-photo {display:block;position:relative;min-height:0;min-width:0;width:100%;height:100%;box-sizing:border-box;background:rgba(57,39,25,.12);border:1px solid rgba(57,39,25,.35);overflow:hidden;}
