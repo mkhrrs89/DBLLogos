@@ -1441,7 +1441,8 @@
       back.appendChild(make('span', 'dbl-cards-back-logo', 'DBL'));
       back.appendChild(make('span', 'dbl-cards-back-ornament', '✦'));
       back.appendChild(make('strong', 'dbl-cards-back-sealed-series',
-        isBackgroundTest(card) ? 'BACKGROUND TEST' : 'SERIES 0'));
+        isBackgroundTest(card) ? 'BACKGROUND TEST' :
+        (isToppsPlayer(card) || isToppsUniform(card)) ? '1968 TOPPS' : 'SERIES 0'));
       back.appendChild(make('span', 'dbl-cards-back-small', 'LEGENDS NEVER FADE'));
       back.appendChild(make('span', 'dbl-cards-back-tap', 'TAP TO REVEAL'));
       return back;
