@@ -45,9 +45,126 @@
     if(done) window.setTimeout(done,duration+32);
     return null;
   }
+  function addAutographEditor(session,hint) {
+    const {card,overlay,frame} = session;
+    const api = card._dblAutograph;
+    if (!api || api.get() === undefined || card.classList.contains('is-sealed')) return;
+    const edit = node('button','dbl-auto-edit-launch','Edit Autograph');
+    edit.type='button';
+    overlay.append(edit);
+    let cancel = null;
+    session.cancelAutograph = ()=>cancel?.();
+    edit.addEventListener('click', event=>{
+      event.stopPropagation();
+      if (cancel) return;
+      const original = api.get();
+      if (original === undefined) return;
+      const defaults = {x:0,y:0,scale:1,rotation:0};
+      let draft = original && !original.reset ? {...original} : {...defaults};
+      let reset = !original || original.reset === true;
+      let saving = false;
+      if (card.classList.contains('is-turned')) card._dblFlip();
+      card.classList.add('is-editing-autograph');
+      overlay.classList.add('is-editing-autograph');
+      hint.hidden=true;
+      edit.hidden=true;
+      const panel = node('div','dbl-auto-editor');
+      panel.setAttribute('aria-label','Autograph placement controls');
+      const controls = {};
+      const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
+      function preview() {
+        api.preview(reset ? null : draft);
+        for (const [key,{input,output,factor,suffix}] of Object.entries(controls)) {
+          input.value=String(draft[key]*factor);
+          output.textContent=Math.round(draft[key]*factor)+suffix;
+        }
+      }
+      for (const [key,label,min,max,factor,suffix] of [
+        ['x','Horizontal',-100,100,1,'%'],['y','Vertical',-100,100,1,'%'],
+        ['scale','Size',40,160,100,'%'],['rotation','Angle',-45,45,1,'°']
+      ]) {
+        const row=node('label','dbl-auto-editor-row');
+        const title=node('span','',label);
+        const input=node('input',''); input.type='range';input.min=min;input.max=max;input.step=1;
+        input.setAttribute('aria-label',label);
+        const output=node('output','');
+        row.append(title,input,output);panel.append(row);
+        controls[key]={input,output,factor,suffix};
+        input.addEventListener('input',()=>{reset=false;draft[key]=Number(input.value)/factor;preview();});
+      }
+      const actions=node('div','dbl-auto-editor-actions');
+      const resetBtn=node('button','','Reset'),cancelBtn=node('button','','Cancel'),saveBtn=node('button','','Save');
+      for (const b of [resetBtn,cancelBtn,saveBtn]) b.type='button';
+      actions.append(resetBtn,cancelBtn,saveBtn);
+      const message=node('div','dbl-auto-editor-message','Drag on card · Pinch to resize');
+      message.setAttribute('role','status');
+      panel.append(actions,message);overlay.append(panel);
+      panel.addEventListener('click',e=>e.stopPropagation());
+      const points=new Map();
+      let gesture=null;
+      const center=()=>{
+        const p=[...points.values()];
+        if(p.length<2)return {x:p[0]?.x||0,y:p[0]?.y||0,d:0,a:0};
+        return {x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[1].x-p[0].x,p[1].y-p[0].y),a:Math.atan2(p[1].y-p[0].y,p[1].x-p[0].x)};
+      };
+      const baseline=()=>{gesture=points.size?{...center(),draft:{...draft}}:null;};
+      const down=e=>{
+        if(saving||points.size>=2)return;
+        e.preventDefault();e.stopPropagation();
+        points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        card.setPointerCapture?.(e.pointerId);baseline();
+      };
+      const move=e=>{
+        if(!points.has(e.pointerId)||!gesture||saving)return;
+        e.preventDefault();
+        points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+        const p=center(),rect=card.getBoundingClientRect(),g=gesture;
+        if(!rect.width||!rect.height)return;
+        reset=false;
+        draft.x=clamp(g.draft.x+(p.x-g.x)/rect.width*100,-100,100);
+        draft.y=clamp(g.draft.y+(p.y-g.y)/rect.height*100,-100,100);
+        if(g.d>0&&p.d>0){
+          draft.scale=clamp(g.draft.scale*p.d/g.d,.4,1.6);
+          const angle=Math.atan2(Math.sin(p.a-g.a),Math.cos(p.a-g.a))*180/Math.PI;
+          draft.rotation=clamp(g.draft.rotation+angle,-45,45);
+        }
+        preview();
+      };
+      const up=e=>{points.delete(e.pointerId);baseline();};
+      const listeners=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up],['lostpointercapture',up]];
+      for(const [type,fn] of listeners)card.addEventListener(type,fn);
+      function finish(restore) {
+        for(const [type,fn] of listeners)card.removeEventListener(type,fn);
+        points.clear();
+        if(restore)api.preview(api.get());
+        card.classList.remove('is-editing-autograph');
+        overlay.classList.remove('is-editing-autograph');
+        panel.remove();hint.hidden=false;edit.hidden=false;cancel=null;
+      }
+      cancel=()=>finish(true);
+      resetBtn.addEventListener('click',()=>{draft={...defaults};reset=true;preview();});
+      cancelBtn.addEventListener('click',()=>{if(!saving)finish(true);});
+      saveBtn.addEventListener('click',async()=>{
+        if(saving)return;
+        saving=true;
+        for(const el of panel.querySelectorAll('button,input'))el.disabled=true;
+        message.textContent='Saving…';
+        let ok=false;
+        try {ok=await api.save(reset?null:draft);} catch(_){}
+        if(!cancel)return;
+        if(ok){finish(true);return;}
+        saving=false;
+        for(const el of panel.querySelectorAll('button,input'))el.disabled=false;
+        message.textContent='Could not save. Try again or cancel.';
+      });
+      preview();
+      saveBtn.focus({preventScroll:true});
+    });
+  }
   function restore(session,focus=true) {
     if(session.done)return;
     session.done=true;
+    session.cancelAutograph?.();
     session.openingAnimation?.cancel();
     session.closingAnimation?.cancel();
     if(session.placeholder.isConnected) {
@@ -67,6 +184,7 @@
   function close(immediate=false) {
     const session=active;
     if(!session||session.closing)return;
+    session.cancelAutograph?.();
     session.closing=true;
     session.overlay.classList.remove('is-open');
     session.overlay.classList.add('is-zooming');
@@ -138,8 +256,9 @@
     active=session;
     document.body.style.overflow='hidden';
     overlay.addEventListener('click',event=>{
-      if(active===session&&!card.contains(event.target))close();
+      if(active===session&&!card.contains(event.target)&&!overlay.classList.contains('is-editing-autograph'))close();
     });
+    addAutographEditor(session,hint);
     // Fit only this enlarged card before the first animation frame. The
     // full 36+ card binder must not be measured while the zoom is moving.
     window.dispatchEvent?.(new Event('dbl:card-lightbox-open'));
@@ -164,7 +283,7 @@
       close();
     } else if(event.key==='Tab') {
       const card=active.card;
-      const controls=[card,...card.querySelectorAll(
+      const controls=[card,...active.overlay.querySelectorAll(
         'button:not([disabled]):not([tabindex="-1"]), '+
         'input:not([disabled]):not([tabindex="-1"]), '+
         '[tabindex="0"]'
