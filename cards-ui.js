@@ -1315,8 +1315,7 @@
 
   function momentFront(card) {
     const front = make('span','dbl-cards-face dbl-cards-front dbl-moment-front');
-    front.appendChild(make('strong','dbl-moment-brand',teamVariant(card)==='base' ? 'MOMENTS · SERIES 0' : 'MOMENTS · '+teamVariantName(card).toUpperCase()+' EDITION'));
-    front.appendChild(make('strong','dbl-moment-year',card.era));
+    front.appendChild(make('strong','dbl-moment-brand','MOMENTS · '+card.era));
     const photo = make('span','dbl-moment-photo');
     const url = api.findPhoto(card);
     if (url) {
