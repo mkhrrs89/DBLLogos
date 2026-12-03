@@ -1438,6 +1438,15 @@
         back.appendChild(newPackArt(false, 'underground-1968', true));
         return back;
       }
+      if (card.type === 'topps-1969-player' || isToppsPlayer(card) || isToppsUniform(card)) {
+        back.classList.add('dbl-topps-collection-preview');
+        const year = card.type === 'topps-1969-player' ? '1969' : '1968';
+        Object.assign(back.style, {background: '#fff', color: '#444', border: '1px solid #ddd', borderRadius: '0', justifyContent: 'center', gap: '7%', padding: '0'});
+        back.appendChild(make('strong', 'dbl-topps-preview-date', year));
+        back.appendChild(make('strong', 'dbl-topps-preview-wordmark', 'TOPPS'));
+        back.appendChild(make('span', 'dbl-topps-preview-subtitle', year === '1969' ? 'PLAYER ISSUE' : 'TEST ISSUE'));
+        return back;
+      }
       back.appendChild(make('span', 'dbl-cards-back-logo', 'DBL'));
       back.appendChild(make('span', 'dbl-cards-back-ornament', '✦'));
       back.appendChild(make('strong', 'dbl-cards-back-sealed-series',
@@ -2131,6 +2140,7 @@
         // Newly revealed alternate-set backs need their own card-stock class;
         // all sealed cards still start with the identical mystery reverse.
         reverse.className = newBack.className;
+        if (reverse.style.background) reverse.removeAttribute('style');
         reverse.replaceChildren(...Array.from(newBack.childNodes));
         button.classList.remove('is-sealed');
         button.dataset.rarity = card.rarity;
