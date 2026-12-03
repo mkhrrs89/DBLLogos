@@ -2026,10 +2026,30 @@
     overlay.appendChild(svg);
     return overlay;
   }
+  function positionAutograph(ink, placement) {
+    if (!ink) return;
+    if (!placement || placement.reset) {
+      ink.style.removeProperty('translate');
+      ink.style.removeProperty('scale');
+      ink.style.removeProperty('rotate');
+      return;
+    }
+    // Percentages in the saved record refer to the whole card, not pixels.
+    const front = ink.parentElement;
+    const w = parseFloat(getComputedStyle(ink).width) / (front?.clientWidth || 1);
+    const h = parseFloat(getComputedStyle(ink).height) / (front?.clientHeight || 1);
+    // Use layout-independent fractions even when the card is not displayed.
+    const width = w > 0 && w <= 1 ? w : front?.classList.contains('dbl-topps-player-front') ? .88 : front?.classList.contains('dbl-bgtest-pack-front') ? .84 : .86;
+    const height = h > 0 && h <= 1 ? h : front?.classList.contains('dbl-topps-player-front') ? .28 : front?.classList.contains('dbl-bgtest-pack-front') ? .26 : .27;
+    ink.style.translate = (placement.x / width) + '% ' + (placement.y / height) + '%';
+    ink.style.scale = String(placement.scale);
+    ink.style.rotate = placement.rotation + 'deg';
+  }
   function applyAutograph(front, card) {
     const ink = autographArtwork(card);
     if (!ink) return front;
     front.appendChild(ink);
+    positionAutograph(ink,api.getAutographPlacement(card.id));
     return front;
   }
 
@@ -2175,7 +2195,15 @@
     // with flip interaction inside the enlarged view. Reveal All still
     // calls _dblFlip directly and is unchanged.
     button._dblFlip = flipCard;
+    if (card.autograph === true) {
+      button._dblAutograph = {
+        get:()=>api.getAutographPlacement(card.id),
+        preview:placement=>positionAutograph(button.querySelector('.dbl-cards-autograph'),placement),
+        save:placement=>api.setAutographPlacement(card.id,placement)
+      };
+    }
     const activateCard = () => {
+      if (button.classList.contains('is-editing-autograph')) return;
       if (packStage.contains(button) || cardLightbox?.isOpen(button)) flipCard();
       else cardLightbox?.open(button);
     };
@@ -3259,6 +3287,14 @@
     if (!panel.hidden) api.ensurePool();
   }
   api.subscribe(change => {
+    if (change?.type === 'autograph-placement') {
+      for (const button of document.querySelectorAll('.dbl-cards-card')) {
+        if (button.dataset.cardId === change.id && !button.classList.contains('is-editing-autograph'))
+          button._dblAutograph?.preview(api.getAutographPlacement(change.id));
+      }
+      showCounters();
+      return;
+    }
     if (change?.type === 'favorite' || change?.type === 'favorite-save') {
       if (change.type === 'favorite') {
         syncFavoriteButtons(change.id);
