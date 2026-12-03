@@ -837,6 +837,24 @@
     }
     return changed;
   }
+  // Optional, versioned appearance metadata; reset is an explicit timestamped
+  // record so an older backup cannot resurrect a previous customization.
+  function autographPlacement(value) {
+    if (!value || !Number.isSafeInteger(value.updatedAt) || value.updatedAt <= 0) return null;
+    if (value.reset === true) return {updatedAt:value.updatedAt, reset:true};
+    const {x,y,scale,rotation,updatedAt} = value;
+    if (![x,y,scale,rotation].every(Number.isFinite) ||
+        Math.abs(x)>100 || Math.abs(y)>100 || scale<.4 || scale>1.6 || Math.abs(rotation)>45) return null;
+    return {x,y,scale,rotation,updatedAt};
+  }
+  function inheritAutographPlacement(item,row) {
+    const placement = item?.autograph === true ? autographPlacement(row?.autographPlacement) : null;
+    if (placement && placement.updatedAt > (item.autographPlacement?.updatedAt || 0)) {
+      item.autographPlacement = placement;
+      return true;
+    }
+    return false;
+  }
   function parseState(value) {
     try {archive1969=validate69(value?.archive1969);}catch(error){console.warn('Invalid Topps 1969 archive.',error);archive1969=null;}
     try { archive1968 = validateArchive(value?.archive1968); }
@@ -989,6 +1007,9 @@
         if (!existing.photo && item.photo) existing.photo = item.photo;
       } else collection.set(id, item);
     }
+    for (const row of Array.isArray(value?.items) ? value.items : []) {
+      inheritAutographPlacement(collection.get(row?.id),row);
+    }
     for (const item of collection.values()) applyArchiveCard(item);
     packs = Math.max(0, integer(value?.packs) ?? 0);
     packSources = sourceCounts(value?.packSources, packs);
@@ -1130,6 +1151,7 @@
       // All editions inherit optional acquisition metadata from this backup,
       // without requiring changes to the long-lived v8 backup format.
       item.lastAddedAt = acquisitionTime(row.lastAddedAt);
+      inheritAutographPlacement(item,row);
       item.tradeSpent = spent;
       // Never trust user-edited IDs; build them from actual canonical fields.
       if (cards.has(item.id)) throw Error('The backup contains duplicate card rows.');
@@ -1184,6 +1206,7 @@
         current.favorite = true;
         refreshed = true;
       }
+      if (inheritAutographPlacement(current,imported)) refreshed = true;
       const joined = unionSourceCounts(current.sourceCounts, imported.sourceCounts);
       const joinedSpent = unionSourceCounts(current.tradeSpent || {},
         imported.tradeSpent || {});
@@ -1431,6 +1454,34 @@
       notify(changeType === 'favorite' ? {type: 'favorite-save'} : null);
     });
     return saveQueue;
+  }
+  function getAutographPlacement(id) {
+    const item = collection.get(id);
+    if (!item || item.count <= 0 || item.autograph !== true) return undefined;
+    return item.autographPlacement ? {...item.autographPlacement} : null;
+  }
+  async function setAutographPlacement(id, value) {
+    if (!collectionLoaded || mergingCollection || deletingCards || trading) return false;
+    const item = collection.get(id);
+    if (!item || item.count <= 0 || item.autograph !== true) return false;
+    const updatedAt = Math.max(Date.now(), (item.autographPlacement?.updatedAt || 0)+1);
+    const placement = autographPlacement(value === null ? {reset:true,updatedAt} : {...value,updatedAt});
+    if (!placement) return false;
+    mergingCollection = true;
+    try {
+      const state = snapshot();
+      const target = state.items.find(row=>row.id===id);
+      if (!target) return false;
+      target.autographPlacement = placement;
+      const committed = saveQueue.catch(()=>{}).then(()=>writeState(state));
+      saveQueue = committed;
+      savedOK = await committed;
+      if (savedOK) item.autographPlacement = placement;
+      return savedOK;
+    } finally {
+      mergingCollection = false;
+      notify({type:'autograph-placement',id});
+    }
   }
   function isFavorite(id) {
     return collection.get(id)?.favorite === true;
@@ -2471,7 +2522,7 @@
       listeners.add(callback);
       return () => listeners.delete(callback);
     },
-    ensurePool, getPack, collectPack, clearCollection, deleteSelectedCards, isFavorite, setFavorite,
+    ensurePool, getPack, collectPack, clearCollection, deleteSelectedCards, isFavorite, setFavorite, getAutographPlacement, setAutographPlacement,
     marketValue,
     findPlayerName(pid) {
       const id = integer(pid);
