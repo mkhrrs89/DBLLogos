@@ -1626,11 +1626,11 @@
           <div class="settings-section saved-links-section">
             <div class="settings-section-heading">
               <h3>Saved links backup</h3>
-              <p>Export or import banners, uniforms, headshot-background links, border ratings, Home notes, Storylines, Shortcuts, and player card value multipliers together. League files are not included or affected. Older backups without notes, Storylines, or multipliers preserve your existing entries.</p>
+              <p>Export or merge banners, uniforms, headshot-background links, border ratings, Home notes, Storylines, Shortcuts, and player card value multipliers together. Imports add missing entries, combine notes and retain conflicting storyline edits separately. For conflicting links, ratings or multipliers, your existing local values win. League files and card collections are not affected.</p>
             </div>
             <div class="banner-actions">
               <input id="savedLinksImportFile" class="visually-hidden-file-input" type="file" accept=".json,application/json" />
-              <button id="importSavedLinksBtn" class="action-btn" type="button">Import saved links</button>
+              <button id="importSavedLinksBtn" class="action-btn" type="button">Import &amp; Merge</button>
               <button id="exportSavedLinksBtn" class="action-btn" type="button">Export saved links</button>
             </div>
             <p id="savedLinksStatus" class="saved-links-status" role="status" aria-live="polite"></p>
@@ -1715,7 +1715,7 @@
     <script src="./college-auto-locations.js?v=20261027-expanded-geography"></script>
     <script src="./colleges.js?v=20261027-hide-assigned-filter"></script>
     <script src="./settings.js?v=20261117-multiplier-delete-confirm"></script>
-    <script src="./saved-links-backup.js?v=20261204-header-export-v1"></script>
+    <script src="./saved-links-backup.js?v=20261204-merge-v1"></script>
     <script src="./tab-router.js?v=20261201-mobile-drawer-v2"></script>
     <script src="./bar-chart-race.js?v=20261123-race-fixed-places-v4"></script>
     <script src="./best-groups.js?v=20261204-v2"></script>
