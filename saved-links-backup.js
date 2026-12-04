@@ -98,6 +98,48 @@
   exportButton.addEventListener('click', exportSavedLinks);
   headerExportButton?.addEventListener('click', exportSavedLinks);
 
+  // Existing entries win for one-value-per-key settings. Notes and story
+  // text can coexist; retain both instead of silently replacing either.
+  function mergeNotes(local, incoming) {
+    if (!incoming.trim() || local.includes(incoming)) return local;
+    if (!local.trim() || incoming.includes(local)) return incoming;
+    return local + '\n\n' + incoming;
+  }
+  function mergeStorylines(local, incoming) {
+    const items = local.items.slice();
+    const byId = new Map(items.map(item => [item.id, item]));
+    let copies = 0;
+    for (const item of incoming.items) {
+      const old = byId.get(item.id);
+      if (!old) {
+        items.push(item); byId.set(item.id,item); continue;
+      }
+      if (old.text === item.text) continue;
+      // Stable collision IDs retain divergent edits and make repeat imports
+      // idempotent. Hashing is only for naming, never used to compare text.
+      let hash=2166136261;
+      for (let i=0;i<item.text.length;i++) hash=Math.imul(hash^item.text.charCodeAt(i),16777619);
+      const base=item.id.slice(0,65)+':merge:'+ (hash>>>0).toString(16);
+      let id=base, suffix=0;
+      while (byId.has(id) && byId.get(id).text!==item.text) id=base+':'+(++suffix);
+      if (byId.has(id)) continue;
+      const copy={...item,id};
+      items.push(copy);byId.set(id,copy);copies++;
+    }
+    return {snapshot:validateStorylines({version:1,items}),copies};
+  }
+  function mergeMap(local, incoming, skip = () => false) {
+    const merged={...local};
+    let conflicts=0;
+    for(const [key,value] of Object.entries(incoming)){
+      if(skip(key)){conflicts++;continue;}
+      if(Object.hasOwn(local,key)){
+        if(local[key]!==value)conflicts++;
+      } else Object.defineProperty(merged,key,{value,enumerable:true,writable:true,configurable:true});
+    }
+    return {merged,conflicts};
+  }
+
   importButton.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files?.[0];
@@ -134,10 +176,51 @@
       // strictly before changing any of the other saved-link records.
       const hasMultipliers = Object.hasOwn(data, 'playerValueMultipliers');
       const importedMultipliers = hasMultipliers ? data.playerValueMultipliers : null;
-      const multiplierPreview = hasMultipliers
-        ? market.previewPlayerMultiplierMerge(importedMultipliers) : null;
+      // Validate all imported multiplier rows, even ones that conflict.
+      const validMultipliers = hasMultipliers ? market.validatePlayerMultipliers(importedMultipliers) : [];
+      const localMultipliers = new Map(hasMultipliers ? market.listPlayerMultipliers().map(row=>[row.pid,row.multiplier]) : []);
+      const newMultipliers = validMultipliers.filter(row=>!localMultipliers.has(row.pid));
+      const multiplierConflicts = validMultipliers.filter(row=>localMultipliers.has(row.pid)&&localMultipliers.get(row.pid)!==row.multiplier).length;
+      const multiplierPreview = hasMultipliers ? market.previewPlayerMultiplierMerge(newMultipliers) : null;
       if (!Object.keys(incoming).length && !hasMultipliers)
         throw new Error('The backup does not contain supported saved data.');
+
+      // Flush pending note edits before reading local state. All merge
+      // validation happens before the backup changes any stored category.
+      if ('notes' in incoming && window.DBLHomeNotes?.save && !window.DBLHomeNotes.save())
+        throw Error('Current notes could not be saved. Merge cancelled.');
+      let linkConflicts=0, storyCopies=0;
+      const localBackgrounds = ('headshotBackgrounds' in incoming || 'headshotBackgroundStatuses' in incoming)
+        ? readMap(KEYS.headshotBackgrounds,'headshotBackgrounds') : {};
+      const differentBackgrounds = new Set(Object.entries(incoming.headshotBackgrounds||{}).filter(([key,value])=>
+        Object.hasOwn(localBackgrounds,key)&&localBackgrounds[key]!==value).map(([key])=>key));
+      for (const [category,key] of Object.entries(KEYS)) {
+        if (!Object.hasOwn(incoming,category)) continue;
+        const local=readMap(key,category);
+        const result=mergeMap(local,incoming[category],category==='headshotBackgroundStatuses'
+          ? key=>differentBackgrounds.has(key) : undefined);
+        incoming[category]=result.merged;linkConflicts+=result.conflicts;
+      }
+      if ('notes' in incoming) {
+        incoming.notes=mergeNotes(localStorage.getItem(NOTES_KEY)||'',incoming.notes);
+        if(incoming.notes.length>NOTES_MAX_LENGTH)
+          throw Error('Combined notes exceed 120,000 characters. No backup changes were applied.');
+      }
+      if ('storylines' in incoming) {
+        const local=validateStorylines(JSON.parse(localStorage.getItem(STORYLINES_KEY)||'{"version":1,"items":[]}'));
+        const result=mergeStorylines(local,incoming.storylines);
+        incoming.storylines=result.snapshot;storyCopies=result.copies;
+      }
+      if ('shortcuts' in incoming) {
+        const local=window.DBLShortcuts.exportSnapshot();
+        const seen=new Set(local.map(item=>JSON.stringify([item.tabId,item.subtabId||''])));
+        const merged=local.slice();
+        for(const item of incoming.shortcuts){
+          const key=JSON.stringify([item.tabId,item.subtabId||'']);
+          if(!seen.has(key)){seen.add(key);merged.push(item);}
+        }
+        incoming.shortcuts=window.DBLShortcuts.validateSnapshot(merged);
+      }
 
       // An import changes only collections provided by the backup. Never
       // delete/reset the league file, or unrelated local app preferences.
@@ -155,7 +238,7 @@
         // Apply last, so a rejected multiplier write can roll back links,
         // notes and Storylines without changing any in-memory multiplier.
         if (hasMultipliers) {
-          const merged = market.mergePlayerMultipliers(importedMultipliers);
+          const merged = market.mergePlayerMultipliers(newMultipliers);
           if (!merged.ok)
             throw Error(merged.error || 'Could not save imported player value multipliers.');
         }
@@ -185,10 +268,12 @@
           playerValueMultipliers: hasMultipliers,
         },
       }));
-      report('Imported saved links: ' + Object.keys(incoming).join(', ') +
+      report('Merge complete: ' + Object.keys(incoming).join(', ') +
         (multiplierPreview ? (Object.keys(incoming).length ? '; ' : '') +
-          'player value multipliers (' + multiplierPreview.added + ' added, ' +
-          multiplierPreview.updated + ' updated)' : '') + '.');
+          'player value multipliers (' + multiplierPreview.added + ' added)' : '') +
+        '. Existing entries preserved. ' +
+        (linkConflicts+multiplierConflicts ? (linkConflicts+multiplierConflicts)+' conflicting link, rating or multiplier values kept local. ' : '') +
+        (storyCopies ? storyCopies+' conflicting storyline edits kept as separate entries.' : ''));
     } catch (error) {
       report('Import failed: ' + (error?.message || 'Invalid file.'));
     }
