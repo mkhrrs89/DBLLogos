@@ -17,6 +17,8 @@
     return window.DBLStorylines.validateSnapshot(value);
   }
   const exportButton = document.getElementById('exportSavedLinksBtn');
+  const headerExportButton = document.getElementById('headerExportSavedLinksBtn');
+  const headerStatus = document.getElementById('headerExportSavedLinksStatus');
   const importButton = document.getElementById('importSavedLinksBtn');
   const fileInput = document.getElementById('savedLinksImportFile');
   const status = document.getElementById('savedLinksStatus');
@@ -55,7 +57,13 @@
     }
   }
 
-  exportButton.addEventListener('click', () => {
+  function exportSavedLinks(event) {
+    const fromHeader = event.currentTarget === headerExportButton;
+    const exportReport = message => {
+      report(message);
+      if (fromHeader && headerStatus) headerStatus.textContent = message;
+    };
+    if (fromHeader && headerStatus) headerStatus.textContent = '';
     try {
       // Flush unsaved typing before taking the backup snapshot; abort rather
       // than silently exporting an older copy of the notes.
@@ -82,11 +90,13 @@
       anchor.click();
       anchor.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      report('Exported saved links, Home notes, Storylines, Shortcuts, and player card value multipliers.');
+      exportReport('Exported saved links, Home notes, Storylines, Shortcuts, and player card value multipliers.');
     } catch (error) {
-      report(error?.message || 'Export failed.');
+      exportReport(error?.message || 'Export failed.');
     }
-  });
+  }
+  exportButton.addEventListener('click', exportSavedLinks);
+  headerExportButton?.addEventListener('click', exportSavedLinks);
 
   importButton.addEventListener('click', () => fileInput.click());
   fileInput.addEventListener('change', async () => {
