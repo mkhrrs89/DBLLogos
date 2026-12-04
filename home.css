@@ -437,3 +437,14 @@ html[data-theme="dark-newspaper"] .home-highlights-name {
 .home-recent-feat p {margin:0;line-height:1.5;font-size:.88rem;}
 .home-feat-badge {flex:none;font-size:.67rem;border-radius:10px;padding:2px 7px;background:var(--panel-2);color:var(--muted);border:1px solid var(--line);}
 @media(max-width:820px){.home-best-players-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}.home-best-portrait{width:min(100%,118px);}.home-current-summary{font-size:.9rem;}}
+
+/* Current-year franchise record watch. */
+.home-franchise-intro{color:var(--muted);font-size:.82rem;margin:0 0 12px;}
+.home-franchise-group{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:10px 12px;}
+.home-franchise-group summary{cursor:pointer;font-weight:700;color:var(--text);}
+.home-franchise-list{list-style:none;margin:8px 0 0;padding:0;}
+.home-franchise-row{display:grid;gap:4px;padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere;}
+.home-franchise-row span{font-size:.86rem;color:var(--text);}
+.home-franchise-row small{font-size:.8rem;color:var(--muted);}
+.home-franchise-row .home-franchise-broken{color:var(--accent);font-weight:700;}
+.home-franchise-row .home-franchise-pace{color:var(--accent);}
