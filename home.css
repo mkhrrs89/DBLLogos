@@ -448,3 +448,14 @@ html[data-theme="dark-newspaper"] .home-highlights-name {
 .home-franchise-row small{font-size:.8rem;color:var(--muted);}
 .home-franchise-row .home-franchise-broken{color:var(--accent);font-weight:700;}
 .home-franchise-row .home-franchise-pace{color:var(--accent);}
+
+/* Three record cards per row on desktop; keep the original mobile list. */
+@media (min-width:821px) and (pointer:fine) {
+  #homeFranchiseRecords .home-franchise-list {
+    display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:0 18px;
+    align-items:start;
+  }
+  #homeFranchiseRecords .home-franchise-row {min-width:0;}
+}
