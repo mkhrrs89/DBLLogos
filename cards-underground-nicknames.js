@@ -33,7 +33,11 @@
     { name: 'Fred “Floppy” Stewart', aliases: ['Fred Stewart', 'Floppy Stewart'],
       nickname: 'Floppy', printName: 'Floppy Stewart' },
     { name: 'Roscoe “Razzle” Williams', aliases: ['Roscoe Williams', 'Razzle Williams'],
-      nickname: 'Razzle', printName: 'Roscoe Williams' }
+      nickname: 'Razzle', printName: 'Roscoe Williams' },
+    { pid: 14084, name: 'Slick Willie "The Thrill" DuPont',
+      nickname: 'Slick Willie The Thrill', printName: 'Willie DuPont' },
+    { pid: 5690, name: 'Vance "Brick" Callahan',
+      nickname: 'Brick', printName: 'Vance Callahan' }
   ]);
   const normalizedName = value => String(value || '').normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '').toLowerCase()
