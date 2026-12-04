@@ -16,11 +16,14 @@
     .map(tab => [tab.id, tab]));
   const cardTabs = new Map([...document.querySelectorAll('#cardsPanel .dbl-cards-subtab[id]')]
     .map(tab => [tab.id, tab]));
+  const groupTabs = new Map([...document.querySelectorAll('#bestGroupsPanel .dbl-groups-tab[id]')]
+    .map(tab => [tab.id, tab]));
+  const subtabsFor = id => id === 'cardsTabBtn' ? cardTabs : id === 'bestGroupsTabBtn' ? groupTabs : null;
   const itemKey = item => item.tabId + '|' + (item.subtabId || '');
   const itemName = item => {
     const page = pages.get(item.tabId)?.textContent?.trim() || 'Page';
     return item.subtabId
-      ? page + ' · ' + (cardTabs.get(item.subtabId)?.textContent?.trim() || 'Cards')
+      ? page + ' · ' + (subtabsFor(item.tabId)?.get(item.subtabId)?.textContent?.trim() || 'Subpage')
       : page;
   };
 
@@ -37,7 +40,7 @@
           item.subtabId !== null && typeof item.subtabId !== 'string')
         throw Error('Shortcuts backup contains an invalid subpage.');
       const subtabId = item.subtabId || '';
-      if (subtabId && (item.tabId !== 'cardsTabBtn' || !cardTabs.has(subtabId)))
+      if (subtabId && !subtabsFor(item.tabId)?.has(subtabId))
         throw Error('Shortcuts backup contains an unknown subpage.');
       const entry = subtabId ? {tabId:item.tabId, subtabId} : {tabId:item.tabId};
       if (seen.has(itemKey(entry))) continue;
@@ -60,8 +63,9 @@
   function current() {
     const tabId = router.getActiveTabId() || nav.querySelector('.tab-btn.active')?.id;
     if (!pages.has(tabId)) return null;
-    if (tabId === 'cardsTabBtn') {
-      const selected = [...cardTabs.values()].find(tab =>
+    const subtabs = subtabsFor(tabId);
+    if (subtabs) {
+      const selected = [...subtabs.values()].find(tab =>
         tab.getAttribute('aria-selected') === 'true');
       if (selected) return {tabId, subtabId:selected.id};
     }
@@ -84,7 +88,7 @@
     target.click(); // Run all of the page's original click handlers.
     if (entry.subtabId) {
       // The main router navigates in a microtask before the Cards subtab click.
-      window.queueMicrotask(() => cardTabs.get(entry.subtabId)?.click());
+      window.queueMicrotask(() => subtabsFor(entry.tabId)?.get(entry.subtabId)?.click());
     }
     window.scrollTo(0, 0);
   }
@@ -147,7 +151,7 @@
   // Also track programmatic Cards subtab changes, not just mouse clicks.
   if (typeof MutationObserver === 'function') {
     const observer = new MutationObserver(reflect);
-    for (const tab of cardTabs.values())
+    for (const tab of [...cardTabs.values(), ...groupTabs.values()])
       observer.observe(tab, {attributes:true,attributeFilter:['aria-selected']});
   }
   window.addEventListener('storage', event => {
