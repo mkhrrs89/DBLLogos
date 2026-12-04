@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="./bar-chart-race.css?v=20261123-race-fixed-places-v4" />
     <link rel="stylesheet" href="./home.css?v=20261204-franchise-records-v1" />
     <link rel="stylesheet" href="./home-major-events.css?v=20261119-midseason-major-v1" />
+    <link rel="stylesheet" href="./best-groups.css?v=20261204-v1" />
     <link rel="stylesheet" href="./home-team-logos.css?v=20261106-home-team-badges" />
     <link rel="stylesheet" href="./home-notes.css?v=20261118-home-notes-v1" />
     <link rel="stylesheet" href="./home-draft.css?v=20261103-home-draft-board" />
@@ -204,6 +205,7 @@
               <button id="championGridTabBtn" class="tab-btn" type="button" aria-selected="false">Champion Grid</button>
               <button id="allTimeLeadersTabBtn" class="tab-btn" type="button" aria-selected="false">All-Time Leaders</button>
               <button id="teamLeadersTabBtn" class="tab-btn" type="button" aria-selected="false">Team Leaders</button>
+              <button id="bestGroupsTabBtn" class="tab-btn" data-panel-id="bestGroupsPanel" type="button" aria-selected="false">Best Duos and Trios</button>
               <button id="playersOfMonthTabBtn" class="tab-btn" type="button" aria-selected="false">Players of the Month</button>
               <button id="hallOfFameTabBtn" class="tab-btn" type="button" aria-selected="false">Hall of Fame</button>
               <button id="recentRetireesTabBtn" class="tab-btn" type="button" aria-selected="false">Recent Retirees</button>
@@ -1152,6 +1154,27 @@
           </div>
         </section>
 
+        <section id="bestGroupsPanel" class="panel dbl-groups-panel" aria-labelledby="bestGroupsTitle" hidden>
+          <h2 id="bestGroupsTitle">Best Duos and Trios</h2>
+          <p class="subtle">Discover the league's strongest teammate combinations, past and present.</p>
+          <div class="dbl-groups-tabs" role="tablist" aria-label="Group size">
+            <button id="bestDuosTab" class="dbl-groups-tab" type="button" role="tab" aria-selected="true" aria-controls="bestGroupsResults">Duos</button>
+            <button id="bestTriosTab" class="dbl-groups-tab" type="button" role="tab" aria-selected="false" aria-controls="bestGroupsResults" tabindex="-1">Trios</button>
+          </div>
+          <div class="dbl-groups-controls">
+            <label for="bestGroupsMetric">Rank by</label>
+            <select id="bestGroupsMetric"></select>
+          </div>
+          <details class="dbl-groups-explainer">
+            <summary>How the rankings work</summary>
+            <p>Regular-season teammate statistics only. Members must average at least 12 minutes per game and play at least half of their team's games (and at least 5 games, or all team games when fewer than 5 have been played). Current groups must still be on the same roster. Historical groups combine all qualifying completed seasons for the same players and franchise, including a finished current regular season. Nonconsecutive qualifying years count separately.</p>
+            <p>Overall impact is a weighted percentile score within each leaderboard: 45% minutes-weighted WS/48, 30% combined PPG, and 25% team win percentage. Combined PPG, RPG and APG add each member's per-game average over qualifying seasons. Win shares sum individual contributions. Missing win-share data excludes a group from those rankings and the overall score.</p>
+            <p>Team wins and win percentage are the team's full regular-season records in qualifying seasons, counted once per group per season. These are teammate-season comparisons, not verified shared-game wins or on-court lineup statistics. Historical statistics are not pace- or era-adjusted.</p>
+          </details>
+          <p id="bestGroupsStatus" role="status" class="subtle">Load a league file to calculate teammate rankings.</p>
+          <div id="bestGroupsResults" class="dbl-groups-results" role="tabpanel" aria-labelledby="bestDuosTab"></div>
+        </section>
+
         <section id="playerStocksPanel" class="panel player-stocks-panel" aria-label="Player Stocks" hidden>
           <h2>Player Stocks</h2>
           <p class="subtle">Who is heating up, and who is cooling off? Performance momentum from the current league season.</p>
@@ -1695,6 +1718,7 @@
     <script src="./saved-links-backup.js?v=20261204-header-export-v1"></script>
     <script src="./tab-router.js?v=20261201-mobile-drawer-v2"></script>
     <script src="./bar-chart-race.js?v=20261123-race-fixed-places-v4"></script>
+    <script src="./best-groups.js?v=20261204-v1"></script>
     <script src="./shortcuts.js?v=20261123-shortcuts-v1"></script>
   </body>
 </html>
