@@ -176,6 +176,7 @@
   }
   function select(i){
     size=i+2;
+    body.setAttribute('aria-labelledby',tabs[i].id);
     tabs.forEach((tab,j)=>{tab.setAttribute('aria-selected',String(i===j));tab.tabIndex=i===j?0:-1;});
     render();
   }
