@@ -154,9 +154,12 @@
         <div class="topbar-actions">
           <button id="addShortcutBtn" class="topbar-randomize dbl-add-shortcut" type="button"
             aria-pressed="false" title="Pin the current page to Shortcuts">☆ Add as shortcut</button>
+          <button id="headerExportSavedLinksBtn" class="topbar-randomize" type="button"
+            title="Export saved links, notes and settings (not cards or league file)">Export backup</button>
           <button id="randomizePageBtn" class="topbar-randomize" type="button"
             aria-label="Open a random page" title="Open a random page">⤨ Randomize</button>
         </div>
+        <p id="headerExportSavedLinksStatus" class="saved-links-status" role="status" aria-live="polite" style="position:absolute;top:100%;right:12px;z-index:20;max-width:90vw;margin:0;background:var(--panel);color:var(--text);" ></p>
       </header>
 
       <main class="page">
@@ -1684,7 +1687,7 @@
     <script src="./college-auto-locations.js?v=20261027-expanded-geography"></script>
     <script src="./colleges.js?v=20261027-hide-assigned-filter"></script>
     <script src="./settings.js?v=20261117-multiplier-delete-confirm"></script>
-    <script src="./saved-links-backup.js?v=20261123-shortcuts-backups-v1"></script>
+    <script src="./saved-links-backup.js?v=20261204-header-export-v1"></script>
     <script src="./tab-router.js?v=20261201-mobile-drawer-v2"></script>
     <script src="./bar-chart-race.js?v=20261123-race-fixed-places-v4"></script>
     <script src="./shortcuts.js?v=20261123-shortcuts-v1"></script>
