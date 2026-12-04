@@ -733,6 +733,9 @@
     highlights.replaceChildren();
     if(dashboard)dashboard.hidden=true;
     if(bestPlayers)bestPlayers.hidden=true;
+    const franchisePanel=document.getElementById('homeFranchiseRecords');
+    if(franchisePanel)franchisePanel.hidden=true;
+    document.getElementById('homeFranchiseRecordsContent')?.replaceChildren();
     dashboardContent?.replaceChildren();
     bestContent?.replaceChildren();
     if (file) highlights.appendChild(textElement('p', 'home-highlights-empty', 'Loading season highlights…'));
@@ -778,8 +781,10 @@
       }
       const seasonTeams = new Map(), allCurrentTeams = new Map();
       const standings = [];
+      const franchiseRecords=window.DBLHomeFranchiseRecords?.create(season,phase,asInteger(timelineValue(attrs.numGames,season)));
       await stream.forEachTopLevelArrayItem(file, 'teams', team => {
         const tid = asInteger(team?.tid);
+        franchiseRecords?.addTeam(team);
         const details = teamFromFile(team, season);
         if (!details) return;
         const seasonRow = Array.isArray(team.seasons)
@@ -807,6 +812,7 @@
         await stream.forEachTopLevelArrayItem(file, 'players', player => {
           if (!isCurrent()) return;
           collector.addPlayer(player);
+          franchiseRecords?.addPlayer(player);
           topPlayerInsert(topPlayers,currentPlayer(player,season,allCurrentTeams));
           const tid = asInteger(player?.tid);
           if (tid === null || tid < 0 || !participating.has(tid)) return;
@@ -826,6 +832,7 @@
           if(phase===3) renderHighlights(standings,summary);
           renderCurrentSeason(season,phase,standings,summary);
           renderBestPlayers(topPlayers);
+          if(franchiseRecords)window.DBLHomeFranchiseRecords.render(season,franchiseRecords.finish());
           void renderRecentFeats(file,season,isCurrent);
         }
       } catch (error) {
