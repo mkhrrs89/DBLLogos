@@ -4,6 +4,7 @@
   const UNKNOWN_POSITION = 'UNK';
   const STAT_DEFINITIONS = [
     { key: 'totalSeasons', title: 'Total Seasons', valueLabel: 'Seasons' },
+    { key: 'careerEarnings', title: 'Career Earnings', valueLabel: 'Earnings', currency: true, qualification: 'Recorded salary through league year · nominal dollars' },
     { key: 'gp', title: 'Games Played', valueLabel: 'GP' },
     { key: 'playoffWins', title: 'Playoff Wins', valueLabel: 'Wins', qualification: 'Team wins in playoff seasons played (season-based credit)' },
     { key: 'pts', title: 'Points', valueLabel: 'PTS' },
@@ -207,10 +208,29 @@
   function buildAllTimeLeaders(league) {
     const playersByKey = new Map();
     const playoffWinsByTeam = buildPlayoffWinsByTeam(league);
+    const leagueYear = recordedNumber(league.gameAttributes?.season);
+    const earningsByPlayer = new Map();
 
     for (const players of getLeaguePlayerCollections(league)) {
       for (const player of players) {
         const summary = buildCareerSummary(player, playoffWinsByTeam);
+        const earnings = careerEarnings(player, leagueYear);
+        if (earnings !== null && earnings > 0) {
+          const key = getPlayerKey(player, getPlayerName(player));
+          const entry = {
+            pid: readOptionalNumber(player?.pid), name: getPlayerName(player),
+            pos: getPlayerPosition(player), imgURL: normalizeImageUrl(player?.imgURL),
+            careerStart: summary?.careerStart ?? null, careerEnd: summary?.careerEnd ?? null,
+            gp: summary?.gp ?? 0, careerEarnings: earnings,
+          };
+          // Prefer the primary players collection. Never sum duplicate records.
+          const old = earningsByPlayer.get(key);
+          if (!old) earningsByPlayer.set(key, entry);
+          else if (entry.gp > old.gp) earningsByPlayer.set(key, {
+            ...entry, careerEarnings: old.careerEarnings,
+            imgURL: entry.imgURL || old.imgURL,
+          });
+        }
         if (!summary || summary.gp <= 0) continue;
 
         const key = getPlayerKey(player, summary.name);
@@ -234,7 +254,8 @@
     const result = {};
 
     for (const stat of STAT_DEFINITIONS) {
-      result[stat.key] = players
+      const eligiblePlayers = stat.key === 'careerEarnings' ? Array.from(earningsByPlayer.values()) : players;
+      result[stat.key] = eligiblePlayers
         .filter((player) => Number.isFinite(player[stat.key]) && player[stat.key] > 0)
         .sort((a, b) => compareCareerLeaders(a, b, stat.key))
         .slice(0, LEADER_LIMIT)
@@ -260,6 +281,39 @@
       league.releasedPlayers,
       league.freeAgents,
     ].filter(Array.isArray);
+  }
+
+  function recordedNumber(value) {
+    if (value == null || value === '' || typeof value === 'boolean') return null;
+    const number = Number(value);
+    return Number.isFinite(number) ? number : null;
+  }
+
+  function careerEarnings(player, leagueYear) {
+    if (!Number.isInteger(leagueYear)) return null;
+    let total = 0, known = false;
+    const add = row => {
+      const year = recordedNumber(row?.season), amount = recordedNumber(row?.amount);
+      if (!Number.isInteger(year) || year > leagueYear || amount === null || amount < 0) return;
+      known = true;
+      total += amount;
+    };
+    // DB v75+ records actual payments, including multiple teams paying
+    // a player in one season. Contract amounts are promises, not payments.
+    if (Array.isArray(player?.contracts)) {
+      for (const contract of player.contracts)
+        for (const payment of Array.isArray(contract?.payments) ? contract.payments : []) add(payment);
+      if (known || player.contracts.length > 0) return known ? total * 1000 : null;
+    }
+    // Legacy exports store one recorded annual salary per season.
+    const byYear = new Map();
+    for (const row of Array.isArray(player?.salaries) ? player.salaries : []) {
+      const year = recordedNumber(row?.season), amount = recordedNumber(row?.amount);
+      if (!Number.isInteger(year) || year > leagueYear || amount === null || amount < 0) continue;
+      byYear.set(year, {season:year, amount});
+    }
+    for (const row of byYear.values()) add(row);
+    return known ? total * 1000 : null;
   }
 
   function buildPlayoffWinsByTeam(league) {
@@ -755,6 +809,7 @@
     const number = Number(value);
     if (!Number.isFinite(number)) return '0';
 
+    if (stat.currency) return '$' + formatCareerTotal(number);
     const decimals = Number.isInteger(stat.decimals) ? Math.max(0, stat.decimals) : 0;
     if (decimals > 0) {
       return number.toLocaleString(undefined, {
