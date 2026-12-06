@@ -161,29 +161,10 @@
     // Historical team season rows are authoritative for wins/colors/titles.
     return teams;
   }
-  // Retain yearly recorded earnings for the cumulative race.
+  // Both leaderboards use the same signed-contract earnings definition.
   function earningsBySeason(raw,leagueYear) {
-    const result=new Map();
-    if(leagueYear===null)return result;
-    const valid=row=>{
-      const year=yr(row?.season),amount=typeof row?.amount==='boolean'?null:numeric(row?.amount);
-      return year!==null&&year<=leagueYear&&amount!==null&&amount>=0?{year,amount}:null;
-    };
-    const add=(entry,accumulate)=>{
-      const previous=accumulate?(result.get(entry.year)?.careerEarnings||0):0;
-      result.set(entry.year,{careerEarnings:previous+entry.amount*1000});
-    };
-    if(Array.isArray(raw?.contracts)){
-      for(const contract of raw.contracts)
-        for(const payment of Array.isArray(contract?.payments)?contract.payments:[]){
-          const entry=valid(payment);if(entry)add(entry,true);
-        }
-      if(result.size||raw.contracts.length)return result;
-    }
-    for(const row of Array.isArray(raw?.salaries)?raw.salaries:[]){
-      const entry=valid(row);if(entry)add(entry,false);
-    }
-    return result;
+    return new Map(Array.from(window.DBLCareerEarnings.bySeason(raw,leagueYear),
+      ([year,careerEarnings])=>[year,{careerEarnings}]));
   }
   function makePlayer(raw,leagueYear) {
     const pid=numeric(raw?.pid);
@@ -411,7 +392,7 @@
         controls.metric.appendChild(g);
       }
       const earningsGroup=document.createElement('optgroup');
-      earningsGroup.label='Career earnings · cumulative';
+      earningsGroup.label='Career earnings · signed contract values';
       add('money:careerEarnings','Career earnings',earningsGroup);
       controls.metric.appendChild(earningsGroup);
     } else if(kind==='awards'){
