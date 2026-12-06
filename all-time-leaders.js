@@ -4,6 +4,7 @@
   const UNKNOWN_POSITION = 'UNK';
   const STAT_DEFINITIONS = [
     { key: 'totalSeasons', title: 'Total Seasons', valueLabel: 'Seasons' },
+    { key: 'peakRating', title: 'Peak Rating', valueLabel: 'OVR', qualification: 'Highest recorded overall rating' },
     { key: 'careerEarnings', title: 'Career Earnings', valueLabel: 'Earnings', currency: true, qualification: 'Full signed contract values · nominal dollars' },
     { key: 'gp', title: 'Games Played', valueLabel: 'GP' },
     { key: 'playoffWins', title: 'Playoff Wins', valueLabel: 'Wins', qualification: 'Team wins in playoff seasons played (season-based credit)' },
@@ -213,7 +214,7 @@
 
     for (const players of getLeaguePlayerCollections(league)) {
       for (const player of players) {
-        const summary = buildCareerSummary(player, playoffWinsByTeam);
+        const summary = buildCareerSummary(player, playoffWinsByTeam, leagueYear);
         const earnings = careerEarnings(player, leagueYear);
         if (earnings !== null && earnings > 0) {
           const key = getPlayerKey(player, getPlayerName(player));
@@ -244,6 +245,7 @@
         const alternate = preferred === summary ? existing : summary;
         playersByKey.set(key, {
           ...preferred,
+          ...(alternate.peakRating > preferred.peakRating || (alternate.peakRating === preferred.peakRating && alternate.peakRatingYear != null && (preferred.peakRatingYear == null || alternate.peakRatingYear < preferred.peakRatingYear)) ? {peakRating: alternate.peakRating, peakRatingYear: alternate.peakRatingYear} : {}),
           pos: choosePlayerPosition(preferred.pos, alternate.pos),
           imgURL: preferred.imgURL || alternate.imgURL || '',
         });
@@ -268,6 +270,7 @@
           careerEnd: player.careerEnd,
           gp: player.gp,
           value: player[stat.key],
+          ...(stat.key === 'peakRating' ? {peakRatingYear: player.peakRatingYear} : {}),
         }));
     }
 
@@ -337,7 +340,21 @@
     }
     return total;
   }
-  function buildCareerSummary(player, playoffWinsByTeam) {
+  function peakOverall(player, leagueYear) {
+    let peakRating = null, peakRatingYear = null;
+    for (const row of Array.isArray(player?.ratings) ? player.ratings : []) {
+      const value = recordedNumber(row?.ovr), year = recordedNumber(row?.season);
+      if (value === null || value < 0 || value > 100 || !Number.isInteger(year) ||
+          (Number.isInteger(leagueYear) && year > leagueYear)) continue;
+      if (peakRating === null || value > peakRating || (value === peakRating && year < peakRatingYear)) {
+        peakRating = value;
+        peakRatingYear = year;
+      }
+    }
+    return {peakRating, peakRatingYear};
+  }
+
+  function buildCareerSummary(player, playoffWinsByTeam, leagueYear) {
     const regularStats = (Array.isArray(player?.stats) ? player.stats : [])
       .filter((row) => !row?.playoffs && Number(row?.gp) > 0);
 
@@ -353,6 +370,7 @@
       pos: getPlayerPosition(player),
       imgURL: normalizeImageUrl(player?.imgURL),
       totalSeasons: new Set(seasons).size,
+      ...peakOverall(player, leagueYear),
       playoffWins: careerPlayoffWins(player, playoffWinsByTeam),
       ...careerEfficiency(regularStats),
       careerStart: seasons.length ? Math.min(...seasons) : null,
@@ -778,6 +796,7 @@
         ? String(entry.careerStart)
         : `${entry.careerStart}-${entry.careerEnd}`);
     }
+    if (stat.key === 'peakRating' && Number.isInteger(entry.peakRatingYear)) parts.push('Peak: ' + entry.peakRatingYear);
     if (stat.key !== 'gp' && Number.isFinite(entry.gp)) parts.push(`${formatCareerTotal(entry.gp)} GP`);
     return parts.join(' · ');
   }
