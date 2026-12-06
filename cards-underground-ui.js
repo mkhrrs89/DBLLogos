@@ -14,6 +14,13 @@
     const length = String(nickname || '').length;
     return length > 20 ? ' is-long' : length > 13 ? ' is-medium' : '';
   };
+  // Use the shared centered single-line glyph fitter used by Topps and
+  // based on the Series 0 surname fitter. Preserve the full printed name.
+  function fittedPlayerName(make, cls, text) {
+    const name = make('strong', cls + ' dbl-topps-uniform-fit-name');
+    name.appendChild(make('span','dbl-topps-uniform-name-glyphs',text));
+    return name;
+  }
   function nicknameFront(card, {make, art}) {
     const face = make('span', 'dbl-cards-face dbl-cards-front dbl-nickname-poster');
     face.appendChild(make('span', 'dbl-nickname-printtexture'));
@@ -34,7 +41,7 @@
 
 
     const credit = make('span', 'dbl-nickname-poster-credit');
-    credit.appendChild(make('strong', 'dbl-nickname-poster-realname',
+    credit.appendChild(fittedPlayerName(make, 'dbl-nickname-poster-realname',
       card.name || 'Unknown player'));
     credit.appendChild(make('span', 'dbl-nickname-poster-team',
       (card.teamName || card.team || '1968 DBL') + ' · ' + (card.pos || 'PLAYER')));
@@ -69,7 +76,7 @@
       face.appendChild(rookie);
     }
     const lower = make('span','dbl-underground-lower');
-    lower.appendChild(make('strong','dbl-underground-player-name',
+    lower.appendChild(fittedPlayerName(make,'dbl-underground-player-name',
       card.name || 'Unknown player'));
     lower.appendChild(make('span','dbl-underground-team',
       (card.teamName || card.team || '1968 DBL') + ' · ' + (card.pos || 'PLAYER')));
