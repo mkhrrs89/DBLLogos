@@ -2454,6 +2454,10 @@
       cell.appendChild(picker);
     }
     const element = cardElement(card);
+    // Represent duplicate ownership with at most two decorative backing
+    // sheets. No extra card DOM, image loads, or collection state changes.
+    if (card.count > 1)
+      element.dataset.ownedStack = card.count > 2 ? '3' : '2';
     if (turned) {
       element.classList.add('is-turned');
       element.setAttribute('aria-label', 'View front of ' +
