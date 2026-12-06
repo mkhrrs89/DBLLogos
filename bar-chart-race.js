@@ -161,7 +161,31 @@
     // Historical team season rows are authoritative for wins/colors/titles.
     return teams;
   }
-  function makePlayer(raw) {
+  // Retain yearly recorded earnings for the cumulative race.
+  function earningsBySeason(raw,leagueYear) {
+    const result=new Map();
+    if(leagueYear===null)return result;
+    const valid=row=>{
+      const year=yr(row?.season),amount=typeof row?.amount==='boolean'?null:numeric(row?.amount);
+      return year!==null&&year<=leagueYear&&amount!==null&&amount>=0?{year,amount}:null;
+    };
+    const add=(entry,accumulate)=>{
+      const previous=accumulate?(result.get(entry.year)?.careerEarnings||0):0;
+      result.set(entry.year,{careerEarnings:previous+entry.amount*1000});
+    };
+    if(Array.isArray(raw?.contracts)){
+      for(const contract of raw.contracts)
+        for(const payment of Array.isArray(contract?.payments)?contract.payments:[]){
+          const entry=valid(payment);if(entry)add(entry,true);
+        }
+      if(result.size||raw.contracts.length)return result;
+    }
+    for(const row of Array.isArray(raw?.salaries)?raw.salaries:[]){
+      const entry=valid(row);if(entry)add(entry,false);
+    }
+    return result;
+  }
+  function makePlayer(raw,leagueYear) {
     const pid=numeric(raw?.pid);
     if(!Number.isSafeInteger(pid) || pid<0) return null;
     const statRows=Array.isArray(raw.stats)?raw.stats:[];
@@ -228,6 +252,7 @@
       id:'p'+pid,pid,name:playerName(raw),image:imageURL(raw.imgURL),
       score:statRows.length*2+awards.length,
       regular:stats.regular,playoffs:stats.playoffs,awards:awardsByYear,
+      earnings:earningsBySeason(raw,leagueYear),
       teamYears:[...teamYears].sort((a,b)=>a[0]-b[0]),
       majorityTid:majority?.[0]??null,
       majorityYear:majority?.[1].lastSeason??null,
@@ -267,10 +292,13 @@
     const players=new Map(),awardTypes=new Set();
     const addPlayer=raw=>{
       if(token!==generation) return;
-      const p=makePlayer(raw);
+      const p=makePlayer(raw,yr(attrs.season));
       if(!p) return;
       const older=players.get(p.pid);
+      // Preserve the first positive salary history; never double-count duplicates.
+      if(older&&[...older.earnings.values()].some(row=>row.careerEarnings>0))p.earnings=older.earnings;
       if(older&&older.score>=p.score) {
+        older.earnings=p.earnings;
         if(!older.image) older.image=p.image;
         if(older.retiredAt===null && p.retiredAt!==null)
           older.retiredAt=p.retiredAt;
@@ -382,6 +410,10 @@
             (playoffs?'Playoff ':'')+stat.label,g);
         controls.metric.appendChild(g);
       }
+      const earningsGroup=document.createElement('optgroup');
+      earningsGroup.label='Career earnings · cumulative';
+      add('money:careerEarnings','Career earnings',earningsGroup);
+      controls.metric.appendChild(earningsGroup);
     } else if(kind==='awards'){
       const order=[...dataset.awards].sort((a,b)=>{
         const ai=AWARD_PRIORITY.indexOf(a),bi=AWARD_PRIORITY.indexOf(b);
@@ -460,6 +492,7 @@
     if(category==='stats'||category==='awards'){
       for(const player of dataset.players.values()){
         const collection=category==='awards'?player.awards:
+          metric==='money:careerEarnings'?player.earnings:
           metric.startsWith('post:')?player.playoffs:player.regular;
         const ys=series(collection,metric,firstYear,lastYear);
         // Keep zero-total players available for pinning even when they
@@ -496,6 +529,7 @@
   }
   function formatValue(value) {
     const k=controls.metric.value;
+    if(k==='money:careerEarnings')return '$'+Math.round(value).toLocaleString();
     const decimals=k==='reg:ws'||k==='post:ws'||/:(vorp|ewa)$/.test(k)?1:
       ((k.startsWith('award:')||k.startsWith('titles:')) &&
        Math.abs(value-Math.round(value))>.001 ? 1:0);
@@ -504,6 +538,7 @@
   }
   function unitName() {
     const metric=controls.metric.value;
+    if(metric==='money:careerEarnings')return 'nominal dollars';
     if(metric.startsWith('award:'))return 'awards';
     if(metric==='titles:championships')return 'titles';
     if(metric.startsWith('wins:'))return 'wins';
