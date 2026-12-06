@@ -149,9 +149,10 @@
   border-color:#31565d; color:#4b294b;
 }
 .dbl-underground-player-name {
-  display:block; width:100%; max-height:53%;
+  display:flex; justify-content:center; align-items:center;
+  width:100%; min-width:0; flex:0 0 auto;
   font:400 clamp(11px,9cqw,31px)/1.03 "Kavoon","Cooper Black",Georgia,serif;
-  text-wrap:balance; overflow-wrap:anywhere; letter-spacing:-.035em;
+  white-space:nowrap; overflow:hidden; letter-spacing:-.035em;
   color:#542b3d;
 }
 .dbl-underground-team {
@@ -402,9 +403,10 @@
   text-align:center; transform:rotate(-1deg);
 }
 .dbl-nickname-poster-realname {
-  display:block; font:400 clamp(11px,8.6cqw,30px)/1.05
-    "Kavoon",Georgia,serif;
-  text-wrap:balance; overflow-wrap:anywhere;
+  display:flex; justify-content:center; align-items:center;
+  width:100%; min-width:0; flex:0 0 auto;
+  font:400 clamp(11px,8.6cqw,30px)/1.05 "Kavoon",Georgia,serif;
+  white-space:nowrap; overflow:hidden;
 }
 .dbl-nickname-poster-team {
   font:850 clamp(6px,4.2cqw,15px)/1.1 Arial,sans-serif;
