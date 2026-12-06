@@ -1,10 +1,10 @@
 (() => {
-  const SAVED_LEADERS_KEY = 'dbl-logo-all-time-leaders:v4';
+  const SAVED_LEADERS_KEY = 'dbl-logo-all-time-leaders:v5';
   const LEADER_LIMIT = 10;
   const UNKNOWN_POSITION = 'UNK';
   const STAT_DEFINITIONS = [
     { key: 'totalSeasons', title: 'Total Seasons', valueLabel: 'Seasons' },
-    { key: 'careerEarnings', title: 'Career Earnings', valueLabel: 'Earnings', currency: true, qualification: 'Recorded salary through league year · nominal dollars' },
+    { key: 'careerEarnings', title: 'Career Earnings', valueLabel: 'Earnings', currency: true, qualification: 'Full signed contract values · nominal dollars' },
     { key: 'gp', title: 'Games Played', valueLabel: 'GP' },
     { key: 'playoffWins', title: 'Playoff Wins', valueLabel: 'Wins', qualification: 'Team wins in playoff seasons played (season-based credit)' },
     { key: 'pts', title: 'Points', valueLabel: 'PTS' },
@@ -290,30 +290,7 @@
   }
 
   function careerEarnings(player, leagueYear) {
-    if (!Number.isInteger(leagueYear)) return null;
-    let total = 0, known = false;
-    const add = row => {
-      const year = recordedNumber(row?.season), amount = recordedNumber(row?.amount);
-      if (!Number.isInteger(year) || year > leagueYear || amount === null || amount < 0) return;
-      known = true;
-      total += amount;
-    };
-    // DB v75+ records actual payments, including multiple teams paying
-    // a player in one season. Contract amounts are promises, not payments.
-    if (Array.isArray(player?.contracts)) {
-      for (const contract of player.contracts)
-        for (const payment of Array.isArray(contract?.payments) ? contract.payments : []) add(payment);
-      if (known || player.contracts.length > 0) return known ? total * 1000 : null;
-    }
-    // Legacy exports store one recorded annual salary per season.
-    const byYear = new Map();
-    for (const row of Array.isArray(player?.salaries) ? player.salaries : []) {
-      const year = recordedNumber(row?.season), amount = recordedNumber(row?.amount);
-      if (!Number.isInteger(year) || year > leagueYear || amount === null || amount < 0) continue;
-      byYear.set(year, {season:year, amount});
-    }
-    for (const row of byYear.values()) add(row);
-    return known ? total * 1000 : null;
+    return window.DBLCareerEarnings.total(player, leagueYear);
   }
 
   function buildPlayoffWinsByTeam(league) {
