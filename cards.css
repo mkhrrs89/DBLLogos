@@ -5044,3 +5044,42 @@
   .dbl-cards-lightbox.is-editing-autograph .dbl-cards-lightbox-frame {width:min(43vw,calc(85dvh * .70));max-height:none;}
   .dbl-auto-editor {width:min(48vw,420px);max-height:90dvh;overflow:auto;}
 }
+
+/* Collection duplicates: a restrained, slightly askew pile of card stock.
+   Only the binder's actual card gets these layers; the lightbox, pack room
+   and market remain single cards. Layers never intercept input or load art. */
+.dbl-cards-binder-entry > .dbl-cards-card[data-owned-stack] {
+  --owned-stack-stock: #d0bd9f;
+  --owned-stack-edge: #917e61;
+}
+.dbl-cards-binder-entry > .dbl-cards-card[data-owned-stack]::before,
+.dbl-cards-binder-entry > .dbl-cards-card[data-owned-stack="3"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 1px solid var(--owned-stack-edge);
+  background: linear-gradient(150deg, rgba(255,255,255,.16), rgba(0,0,0,.12)), var(--owned-stack-stock);
+  box-shadow: 1px 2px 4px rgba(0,0,0,.28);
+  transform-origin: center;
+  transform: translate(1.5%, -1%) rotate(1.6deg);
+}
+.dbl-cards-binder-entry > .dbl-cards-card[data-owned-stack="3"]::after {
+  z-index: -2;
+  transform: translate(3%, -1.7%) rotate(3deg);
+}
+.dbl-cards-binder-entry > .dbl-cards-card[data-owned-stack]:is([data-rarity="crome"],[data-rarity="refractor"],[data-team-variant="silver"]) {
+  --owned-stack-stock: #b5bdc4;
+  --owned-stack-edge: #7c8d98;
+}
+.dbl-cards-binder-entry > .dbl-cards-card[data-owned-stack][data-rarity="black-label"] {
+  --owned-stack-stock: #393c40;
+  --owned-stack-edge: #9ca2a7;
+}
+.dbl-cards-binder-entry > .dbl-cards-card[data-owned-stack]:is([data-team-variant="gold"],[data-team-variant="bronze"]) {
+  --owned-stack-stock: #bca16b;
+  --owned-stack-edge: #8a7145;
+}
