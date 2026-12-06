@@ -2237,7 +2237,7 @@
   }
   function marketValue(card) {
     if (!market?.value || !card) return 0;
-    if (card.type === 'moment') return Math.round(85 * (({base:1,bronze:1.65,silver:2.65,gold:4.3})[card.teamVariant || 'base'] || 1))/100;
+    if (card.type === 'moment') return Math.round(85 * 1.5 * (({base:1,bronze:1.65,silver:2.65,gold:4.3})[card.teamVariant || 'base'] || 1))/100;
     const year = activeSeason ?? integer(card.era) ?? TOPPS_YEAR;
     const profile = marketProfiles.get(integer(card.pid)) || null;
     const team = card.type === 'topps-uniform'
