@@ -77,6 +77,7 @@
   const checklistNote = document.getElementById('cardsChecklistNote');
   const checklistList = document.getElementById('cardsChecklistList');
   const checklistMore = document.getElementById('cardsChecklistMore');
+  const checklistViewMode = document.getElementById('cardsChecklistViewMode');
   if (!api || !panel || !status || !saveStatus || !packStage || !packsOpenedTotal || !openBtn ||
       !actions || !revealBtn || !againBtn || !packLimitStatus || !counter || !gallery ||
       !galleryCount || !selectToggle || !selectionActions || !selectionCount ||
@@ -210,6 +211,9 @@
   let marketPreviousFocus = null, marketScrollBefore = '';
   const marketSelection = new Map();
   let checklistLimit = 80;
+  const checklistOpenGroups = new Set();
+  let checklistArtObserver = null;
+  let checklistArtPending = new WeakMap();
   let franchiseSortKey = 'franchise';
   let franchiseSortDirection = 'asc';
 
@@ -304,7 +308,7 @@
     // Never measure all of them in an animation frame while a card zooms.
     const focused = cardLightbox?.container;
     if (focused) fitCardNames(focused);
-    else for (const root of [gallery, packStage, marketGrid]) fitCardNames(root);
+    else for (const root of [gallery, packStage, marketGrid, checklistList]) fitCardNames(root);
   }
   function scheduleNameFit() {
     if (nameFitScheduled) return;
@@ -1623,6 +1627,8 @@
           return;
         }
         activeChecklistSeries = collection.series;
+        checklistOpenGroups.clear();
+        if (checklistViewMode) checklistViewMode.value = 'visual';
         // Open the complete checklist, rather than retaining a previous
         // rarity/search filter that could make this series look incomplete.
         checklistSearch.value = '';
@@ -2719,8 +2725,20 @@
     }
     return {all, totals, collected};
   }
-  function checklistCounter(parent, label, collected, possible) {
-    const box = make('div', 'dbl-cards-checklist-stat');
+  function checklistCounter(parent, label, collected, possible, rarity = 'all') {
+    const box = make('button', 'dbl-cards-checklist-stat dbl-checklist-subset-link');
+    box.type = 'button';
+    box.setAttribute('aria-label', 'Open ' + label + ' visual checklist, ' + format(collected) + ' of ' + format(possible) + ' collected');
+    box.addEventListener('click', () => {
+      if (checklistViewMode) checklistViewMode.value = 'visual';
+      checklistRarity.value = rarity;
+      checklistSearch.value = '';
+      checklistOwnership.value = 'all';
+      checklistLimit = 80;
+      if (rarity !== 'all') checklistOpenGroups.add(activeChecklistSeries + '|' + rarity);
+      showChecklist();
+      checklistList.scrollIntoView?.({block:'start',behavior:'instant'});
+    });
     box.appendChild(make('strong', '', format(collected) + ' / ' + format(possible)));
     box.appendChild(make('span', '', label));
     const track = make('div', 'dbl-cards-checklist-track');
@@ -2875,6 +2893,111 @@
     }
   }
 
+  // Use only real owned records for the artwork. A signed-only copy fills
+  // its ordinary edition slot, with the actual signature intact.
+  function checklistOwnedArt(series, items = api.items) {
+    const owned = new Map();
+    for (const card of items) {
+      if ((card.series ?? api.currentSeries) !== series || !(card.count > 0)) continue;
+      const id = card.autograph === true ? String(card.id).replace(/:auto$/, '') : card.id;
+      if (!owned.has(id) || (owned.get(id).autograph === true && card.autograph !== true))
+        owned.set(id, card);
+    }
+    return owned;
+  }
+  function clearChecklistArt() {
+    checklistArtObserver?.disconnect();
+    checklistArtObserver = null;
+    checklistArtPending = new WeakMap();
+  }
+  function hydrateChecklistArt(slot) {
+    const card = checklistArtPending.get(slot);
+    if (!card || !slot.isConnected) return;
+    checklistArtObserver?.unobserve(slot);
+    checklistArtPending.delete(slot);
+    slot.replaceWith(cardElement(card));
+    scheduleNameFit();
+  }
+  function observeChecklistArt(slot, card) {
+    checklistArtPending.set(slot, card);
+    if (typeof window.IntersectionObserver !== 'function') {
+      // Older browsers still get the real cards, not a broken placeholder.
+      hydrateChecklistArt(slot);
+      return;
+    }
+    if (!checklistArtObserver) {
+      checklistArtObserver = new window.IntersectionObserver(entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) hydrateChecklistArt(entry.target);
+        }
+      }, {rootMargin:'200px 0px'});
+    }
+    checklistArtObserver.observe(slot);
+  }
+  function renderVisualChecklist(result, totals) {
+    const owned = checklistOwnedArt(activeChecklistSeries);
+    const buckets = new Map();
+    for (const card of result) {
+      if (!buckets.has(card.rarity)) buckets.set(card.rarity, []);
+      buckets.get(card.rarity).push(card);
+    }
+    // Group by the existing rarity subsets; keep the chosen sort within each.
+    const tiers = activeCompletionTiers().map(t => t.id).filter(key => buckets.has(key));
+    const extra = [...buckets.keys()].filter(key => !tiers.includes(key));
+    for (const rarity of [...tiers, ...extra]) {
+      const cards = buckets.get(rarity);
+      const key = activeChecklistSeries + '|' + rarity;
+      const group = make('details','dbl-checklist-visual-group');
+      const label = totals[rarity]?.label || tierMap[rarity]?.label || 'Editions';
+      const ownedCount = cards.filter(card => card.owned).length;
+      const summary = make('summary','dbl-checklist-visual-heading');
+      summary.append(make('strong','',label),
+        make('span','dbl-checklist-visual-tally',format(ownedCount)+' / '+format(cards.length)+' collected'));
+      group.appendChild(summary);
+      const grid = make('div','dbl-checklist-visual-grid');
+      grid.setAttribute('role','list');
+      grid.setAttribute('aria-label',label+' card slots');
+      group.appendChild(grid);
+      let built = false;
+      const fill = () => {
+        if (built) return;
+        built = true;
+        const fragment = document.createDocumentFragment();
+        const pending = [];
+        for (const card of cards) {
+          const actual = owned.get(card.id);
+          const cell = make('div','dbl-checklist-visual-slot'+(actual?' is-owned':' is-missing'));
+          cell.setAttribute('role','listitem');
+          const slot = make('div','dbl-checklist-card-outline'+(actual?' is-loading':''));
+          slot.setAttribute('role','img');
+          slot.setAttribute('aria-label',(actual?'Collected: ':'Missing: ')+card.name+' · '+card.label);
+          cell.appendChild(slot);
+          const details = make('div','dbl-checklist-slot-caption');
+          details.appendChild(make('strong','',card.name));
+          details.appendChild(make('span','',card.label));
+          details.appendChild(make('span','dbl-checklist-slot-status',actual?
+            'OWNED'+(card.copies>1?' ×'+card.copies:''):'MISSING'));
+          cell.appendChild(details);
+          fragment.appendChild(cell);
+          if (actual) pending.push([slot,actual]);
+        }
+        grid.appendChild(fragment);
+        for (const [slot,actual] of pending) observeChecklistArt(slot,actual);
+        scheduleNameFit();
+      };
+      group.addEventListener('toggle',() => {
+        if (group.open) { checklistOpenGroups.add(key); fill(); }
+        else checklistOpenGroups.delete(key);
+      });
+      checklistList.appendChild(group);
+      if (checklistOpenGroups.has(key) || buckets.size===1 ||
+          checklistRarity.value===rarity || checklistSearch.value.trim()) {
+        group.open = true;
+        fill();
+      }
+    }
+  }
+
   function showChecklist() {
     if (activeCardsSubtab !== CHECKLIST_TAB_INDEX || panel.hidden) return;
     const topps69=activeChecklistSeries===4;
@@ -2896,6 +3019,13 @@
       ? 'One plain-paper 1968 Topps card per eligible player, with rookie styling for first-season players, plus one home and one away uniform placeholder per 1968 team. No Chrome or Refractor tiers; rare autograph variations can appear but are not required for standard set completion. The checklist comes from the uploaded league export; owned cards remain saved even when that file is unloaded.'
       : 'One entry per player and standard eligible rarity: Base 35+, Chrome 45+, Refractor 55+, and Black Label 60+ peak OVR. Team Season Base is available for every season; Bronze for playoff teams, Silver for finalists, Gold for champions. Each finish is a separate collectible edition. Autographs remain separate; duplicates count once. Owned cards missing from a newer export stay in My Collection.';
     const s = api.status;
+    if (checklistList.querySelector('.dbl-cards-lightbox-placeholder')) closeCardLightbox(true);
+    clearChecklistArt();
+    const visual = checklistViewMode?.value !== 'list';
+    checklistList.classList.toggle('is-visual',visual);
+    checklistList.setAttribute('role',visual?'region':'list');
+    if (visual) checklistList.setAttribute('aria-label','Visual card checklist subsets');
+    else checklistList.removeAttribute('aria-label');
     checklistStats.replaceChildren();
     checklistFranchises.replaceChildren();
     checklistList.replaceChildren();
@@ -2923,28 +3053,28 @@
     const progress = all.length ? collected / all.length * 100 : 0;
     checklistCounter(checklistStats, 'Overall · ' + progress.toFixed(1) + '%',
       collected, all.length);
-    if(activeChecklistSeries===4){const t=totals['topps-1969'];checklistCounter(checklistStats,t.label,t.collected,t.possible);}
+    if(activeChecklistSeries===4){const t=totals['topps-1969'];checklistCounter(checklistStats,t.label,t.collected,t.possible,'topps-1969');}
     else if (activeChecklistSeries === 3) {
       for (const tier of undergroundCompletionTiers) {
         const t = totals[tier.id];
-        checklistCounter(checklistStats, t.label, t.collected, t.possible);
+        checklistCounter(checklistStats, t.label, t.collected, t.possible,tier.id);
       }
     } else if (activeChecklistSeries === 1) {
       for (const tier of toppsCompletionTiers) {
         const t = totals[tier.id];
-        checklistCounter(checklistStats, t.label, t.collected, t.possible);
+        checklistCounter(checklistStats, t.label, t.collected, t.possible,tier.id);
       }
     } else {
       for (const tier of checklistTiers) {
         const t = totals[tier.id];
         checklistCounter(checklistStats, t.label + ' · peak OVR ' + tier.minOvr + '+',
-          t.collected, t.possible);
+          t.collected, t.possible,tier.id);
       }
       if (insertTier) {
         const t = totals[insertTier.id];
-        checklistCounter(checklistStats, 'Team Season inserts', t.collected, t.possible);
+        checklistCounter(checklistStats, 'Team Season inserts', t.collected, t.possible,insertTier.id);
       }
-      checklistCounter(checklistStats,'Moments',totals.moment.collected,totals.moment.possible);
+      checklistCounter(checklistStats,'Moments',totals.moment.collected,totals.moment.possible,'moment');
     }
     // Compute from the complete eligible Series checklist, not from the
     // player search, ownership, rarity filters or pagination.
@@ -2974,14 +3104,15 @@
     }
     checklistCaption.textContent =
       format(collected) + ' of ' + format(all.length) + ' editions collected (' +
-      progress.toFixed(1) + '%). Showing ' + format(Math.min(checklistLimit, result.length)) +
-      ' of ' + format(result.length) + ' matching editions.';
+      progress.toFixed(1) + '%). ' + (visual ? format(result.length) + ' matching card slots. Open a subset to view its cards.' :
+      'Showing ' + format(Math.min(checklistLimit, result.length)) + ' of ' + format(result.length) + ' matching editions.');
     if (!result.length) {
       checklistList.appendChild(make('p', 'dbl-cards-empty',
         all.length ? 'No card editions match those filters.' :
           'No eligible players are in this league export.'));
       return;
     }
+    if (visual) { renderVisualChecklist(result,totals); return; }
     const fragment = document.createDocumentFragment();
     for (const card of result.slice(0, checklistLimit)) {
       const entry = make('div', 'dbl-cards-checklist-entry' +
@@ -3317,6 +3448,7 @@
     nameResizeObserver.observe(gallery);
     nameResizeObserver.observe(packStage);
     nameResizeObserver.observe(marketGrid);
+    nameResizeObserver.observe(checklistList);
   } else {
     window.addEventListener('resize', scheduleNameFit);
   }
@@ -3347,6 +3479,7 @@
       showChecklist();
     });
   }
+  checklistViewMode?.addEventListener('change', () => { checklistLimit = 80; showChecklist(); });
   checklistMore.addEventListener('click', () => {
     checklistLimit += 80;
     showChecklist();
