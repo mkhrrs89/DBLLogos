@@ -2986,6 +2986,7 @@
         scheduleNameFit();
       };
       group.addEventListener('toggle',() => {
+        if (!group.isConnected) return;
         if (group.open) { checklistOpenGroups.add(key); fill(); }
         else checklistOpenGroups.delete(key);
       });
