@@ -2331,6 +2331,32 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   };
+  // Modest market-only preference for unsigned parallels and inserts.
+  // Base issues (including the separate Topps/Underground base sets)
+  // remain neutral. A signed card receives the autograph weight only.
+  function marketOfferWeight(card) {
+    if (card.autograph === true) return .75;
+    if (['crome','refractor','black-label',TEAM_INSERT.id,TOPPS_UNIFORM.id,
+        UNDERGROUND_HEADLINER.id,UNDERGROUND_NICKNAME.id,MOMENT.id].includes(card.rarity)) return 1.30;
+    return 1;
+  }
+  function chooseMarketOffer(choices, rng) {
+    let total = 0;
+    for (const row of choices) total += marketOfferWeight(row.card);
+    let draw = rng() * total;
+    for (const row of choices) {
+      draw -= marketOfferWeight(row.card);
+      if (draw < 0) return row;
+    }
+    return choices[choices.length-1];
+  }
+  // A collector's redeemed daily slot remains redeemed even if a catalog
+  // or offer weighting update changes the card drawn for that slot.
+  function marketSlotTaken(dated, index) {
+    const prefix = dated + ':' + index + ':';
+    for (const key of marketTaken) if (key.startsWith(prefix)) return true;
+    return false;
+  }
   function getMarketOffers() {
     const catalog = tradeCatalog();
     if (!catalog.length) return [];
@@ -2338,7 +2364,7 @@
     if (marketOffersFile === poolFile && marketOffersDay === dated &&
         cachedMarketOffers.length)
       return cachedMarketOffers.map(offer => ({
-        ...offer, value:marketValue(offer.card),sold:marketTaken.has(offer.key)
+        ...offer, value:marketValue(offer.card),sold:marketSlotTaken(dated,offer.index)
       }));
     const rng = seededRandom(dated + '|' + activeSeason + '|' +
       catalog.length + '|' + catalog[0].id + '|' + catalog[catalog.length-1].id);
@@ -2347,7 +2373,7 @@
       .sort((a,b) => b.value - a.value || a.card.id.localeCompare(b.card.id));
     if (!ranked.length) return [];
     // Most offers fall within the upper-middle priced cohort; a smaller
-    // unweighted draw allows every eligible tradable edition a chance,
+    // full-catalog draw allows every eligible tradable edition a chance,
     // without affecting pack odds.
     const upperMiddle = ranked.slice(Math.floor(ranked.length*.08),
       Math.max(1,Math.ceil(ranked.length*.57)))
@@ -2355,17 +2381,17 @@
     const improved = ranked.slice(Math.floor(ranked.length*.06),Math.max(1,Math.ceil(ranked.length*.46))).filter(row=>row.value>0);
     const selected = new Set(), offers=[];
     for (let index=0; index<MARKET_PARTNERS.length; index++) {
-      // Preserve the first five daily identities across the update; new slots favor moderately higher-value cards.
+      // Keep the existing price cohorts; apply edition weights within each.
       const pool = index<5 ? (rng()<.18 || !upperMiddle.length ? ranked : upperMiddle) : (rng()<.14 || !improved.length ? ranked : improved);
       let choices = pool.filter(row => !selected.has(row.card.id));
       if (!choices.length) choices = ranked.filter(row => !selected.has(row.card.id));
       if (!choices.length) break;
-      const item=choices[Math.floor(rng()*choices.length)];
+      const item=chooseMarketOffer(choices,rng);
       selected.add(item.card.id);
       const partner = MARKET_PARTNERS[index];
       const key = dated + ':' + index + ':' + item.card.id;
       offers.push({...partner, index, key, card:item.card, value:item.value,
-        sold:marketTaken.has(key)});
+        sold:marketSlotTaken(dated,index)});
     }
     marketOffersFile = poolFile;
     marketOffersDay = dated;
