@@ -129,7 +129,7 @@
       establishedIrl: 'Nov 20, 2026', establishedInGame: '1968'
     }
   ];
-  CARD_COLLECTIONS.push({series:4,name:'Topps 1969',subtitle:'1969 player issue · Base & rookies',establishedIrl:'Dec 2, 2026',establishedInGame:'1969'});
+  CARD_COLLECTIONS.push({series:4,name:'Topps 1969',subtitle:'1969 player issue · Base, rookies & uniforms',establishedIrl:'Dec 2, 2026',establishedInGame:'1969'});
   let activeChecklistSeries = 0;
   const tierIndex = Object.fromEntries(api.rarities.map((r, i) => [r.id, i]));
   // Sorting preference (highest first): Mythical, Black Label,
@@ -137,6 +137,8 @@
   // Background Test, standard Base. This affects display order only;
   // pack odds, underlying editions and hidden-rarity behavior are unchanged.
   tierIndex['topps-1968-uniform'] = 1.5;
+  tierIndex['topps-1969-uniform'] = 1.5;
+  tierIndex['topps-1969'] = .5;
   tierIndex['team-season'] = .75;
   tierIndex['moment'] = 1.7;
   tierIndex['topps-1968'] = .5;
@@ -170,7 +172,7 @@
   const undergroundCompletionTiers = api.rarities.filter(r =>
     r.id === 'underground-1968' || r.id === 'underground-headliner' ||
     r.id === 'underground-nickname');
-  const topps69Tiers=api.rarities.filter(r=>r.id==='topps-1969');
+  const topps69Tiers=api.rarities.filter(r=>r.id==='topps-1969'||r.id==='topps-1969-uniform');
   const activeCompletionTiers = () => activeChecklistSeries===4?topps69Tiers:activeChecklistSeries === 1
     ? toppsCompletionTiers : activeChecklistSeries === 3
       ? undergroundCompletionTiers : completionTiers;
@@ -179,7 +181,7 @@
   // edition (Base/Bronze/Silver/Gold) controls the collectible artwork.
   const isMetalTeam = card => isTeamSeason(card) && teamVariant(card)!=='base';
   const isToppsPlayer = card => card?.type === 'topps-player';
-  const isToppsUniform = card => card?.type === 'topps-uniform';
+  const isToppsUniform = card => card?.type === 'topps-uniform' || card?.type === 'topps-1969-uniform';
   const isBackgroundTest = card => card?.type === 'background-test';
   const isUnderground = card => card?.type === 'underground-player';
   const make = (tag, cls, value) => {
@@ -464,7 +466,7 @@
         (s.undergroundNicknamePoolSize
           ? ' · 5% They Call Him… (' + format(s.undergroundNicknamePoolSize) + ' selected players)'
           : ' · nickname insert roster awaiting entries') + '.';
-      else if(packType==='topps-1969')status.textContent=format(s.topps69PoolSize)+' Topps 1969 players available.';
+      else if(packType==='topps-1969')status.textContent=format(s.topps69PoolSize-(s.topps69UniformPoolSize||0))+' Topps 1969 players · '+format(s.topps69UniformPoolSize||0)+' uniform inserts available.';
       else if (packType === 'topps-1968' && !s.toppsPoolSize) status.textContent =
         'No 1968 Topps cards are available. Upload a league export that includes the 1968 season.';
       else if (packType === 'topps-1968') status.textContent =
@@ -725,22 +727,18 @@
   // Read the public GitHub directory once so filenames and extensions
   // (including uppercase .PNG) are matched exactly. An unavailable listing
   // gracefully falls back to checking the conventional asset paths.
-  const uniformDirectoryUrl =
-    'https://api.github.com/repos/mkhrrs89/DBLLogos/contents/assets/uniforms/1968?ref=main';
-  const uniformAssetRoot = './assets/uniforms/1968/';
+  const uniformYear = card => card?.type==='topps-1969-uniform' ? 1969 : 1968;
+  const uniformAssetRoot = year => './assets/uniforms/'+year+'/';
   const uniformImageResults = new Map();
-  let uniformDirectoryPromise = null;
+  const uniformDirectoryPromises = new Map();
   function uniformKey(text) {
     return String(text || '').normalize('NFKD')
       .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   }
-  function uniformDirectory() {
-    if (uniformDirectoryPromise) return uniformDirectoryPromise;
-    if (typeof window.fetch !== 'function') {
-      uniformDirectoryPromise = Promise.resolve(null);
-      return uniformDirectoryPromise;
-    }
-    uniformDirectoryPromise = window.fetch(uniformDirectoryUrl, {
+  function uniformDirectory(year) {
+    if (uniformDirectoryPromises.has(year)) return uniformDirectoryPromises.get(year);
+    if (typeof window.fetch !== 'function') return Promise.resolve(null);
+    const uniformDirectoryPromise = window.fetch('https://api.github.com/repos/mkhrrs89/DBLLogos/contents/assets/uniforms/'+year+'?ref=main', {
       headers: {'Accept': 'application/vnd.github+json'}
     }).then(response => {
       if (!response.ok) return null;
@@ -756,10 +754,11 @@
         const match = /^(.+)-(home|away)\.(png|webp|jpe?g)$/i.exec(name);
         if (!match) continue;
         found.set(uniformKey(match[1]) + ':' + match[2].toLowerCase(),
-          uniformAssetRoot + encodeURIComponent(name));
+          uniformAssetRoot(year) + encodeURIComponent(name));
       }
       return found;
     }).catch(() => null);
+    uniformDirectoryPromises.set(year,uniformDirectoryPromise);
     return uniformDirectoryPromise;
   }
   function uniformFallbackUrls(card) {
@@ -778,7 +777,7 @@
     const urls = [];
     for (const stem of stems) {
       for (const ext of ['png', 'PNG', 'webp', 'jpg', 'jpeg'])
-        urls.push(uniformAssetRoot + stem + '-' + side + '.' + ext);
+        urls.push(uniformAssetRoot(uniformYear(card)) + stem + '-' + side + '.' + ext);
     }
     return urls;
   }
@@ -796,7 +795,9 @@
   function applyUniformImage(artwork, card) {
     const side = String(card.uniform || '').toLowerCase();
     if (side !== 'home' && side !== 'away') return;
-    const key = uniformKey(card.teamName) + ':' + side;
+    const year = uniformYear(card);
+    const lookupKey = uniformKey(card.teamName) + ':' + side;
+    const key = year + ':' + lookupKey;
     const cached = uniformImageResults.get(key);
     if (cached === null && !card.uniformImage) return;
     const addImage = candidates => {
@@ -844,8 +845,8 @@
       addImage([card.uniformImage, cached]);
       return;
     }
-    void uniformDirectory().then(directory => {
-      const found = directory?.get(key);
+    void uniformDirectory(year).then(directory => {
+      const found = directory?.get(lookupKey);
       // If the directory was successfully listed and the team was absent,
       // don't generate a wave of unnecessary 404s for placeholder cards.
       addImage([
@@ -856,6 +857,33 @@
     });
   }
 
+  function topps69UniformFront(card) {
+    const front=make('span','dbl-cards-face dbl-cards-front dbl-topps69-front dbl-topps69-uniform-front');
+    const artwork=make('span','dbl-topps-uniform-art dbl-topps69-uniform-art');
+    applyUniformImage(artwork,card);
+    const jersey=make('span','dbl-topps-placeholder-jersey');
+    jersey.dataset.uniform=card.uniform;
+    jersey.append(make('span','dbl-topps-placeholder-collar'),
+      make('strong','dbl-topps-placeholder-wordmark',card.region||card.team||'DBL'),
+      make('span','dbl-topps-placeholder-number','00'));
+    artwork.appendChild(jersey);
+    front.appendChild(artwork);
+    const primary=card.primaryColor||'#333333',secondary=card.secondaryColor||'#ffffff';
+    const ink=hex=>{const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.179?'#000':'#fff';};
+    const bar=make('span','dbl-topps69-bar');
+    const side=make('strong','dbl-topps69-position',card.uniform==='away'?'A':'H');
+    side.style.background=primary;side.style.color=ink(primary);
+    const flag=make('span','dbl-topps69-flag');
+    flag.style.setProperty('--flag-color',secondary);flag.style.color=ink(secondary);
+    const parts=String(card.teamName||'DBL').trim().split(/\s+/);
+    const region=card.region||parts.slice(0,-1).join(' ');
+    const nickname=card.nickname||parts[parts.length-1];
+    const names=make('span','dbl-topps69-names');
+    names.append(make('span','dbl-topps69-first',region),make('strong','dbl-topps69-last',nickname));
+    flag.appendChild(names);bar.append(side,flag);
+    front.append(bar,make('span','dbl-topps69-footer','1969 UNIFORM CARD'));
+    return front;
+  }
   function toppsUniformFront(card) {
     const front = make('span', 'dbl-cards-face dbl-cards-front dbl-topps-front dbl-topps-uniform-front');
     // A single period-style headline leaves more room for the jersey art.
@@ -909,7 +937,7 @@
   // A two-ink, late-1960s-style printed reverse. Values remain in the
   // collection UI, never on the collectible's physical-looking face.
   function toppsBack(card) {
-    const uniform = isToppsUniform(card), year=card.type==='topps-1969-player'?'1969':'1968';
+    const uniform = isToppsUniform(card), year=card.era===1969?'1969':'1968';
     const back = make('span', 'dbl-cards-face dbl-cards-back dbl-topps-back ' +
       'dbl-topps-vintage-back ' +
       (uniform ? 'dbl-topps-vintage-uniform' : 'dbl-topps-vintage-player'));
@@ -929,7 +957,7 @@
         card.name || 'Unknown player'));
     }
     nameplate.appendChild(make('span', 'dbl-topps-vintage-teamline',
-      uniform ? '1968 TEAM UNIFORM ISSUE' : (card.teamName || card.team || 'DBL')));
+      uniform ? year+' TEAM UNIFORM ISSUE' : (card.teamName || card.team || 'DBL')));
     back.appendChild(nameplate);
 
     const profile = make('span', 'dbl-topps-vintage-profile');
@@ -946,7 +974,7 @@
     if (uniform) {
       addFact('CLUB', card.team || 'DBL');
       addFact('UNIFORM', (card.uniform || 'home').toUpperCase());
-      addFact('SEASON', '1968');
+      addFact('SEASON', year);
     } else {
       const jersey = api.findJersey?.(card) ?? card.jersey;
       addFact('POSITION', card.pos || '—');
@@ -960,7 +988,7 @@
     const panel = make('span', 'dbl-topps-vintage-panel');
     if (uniform) {
       panel.appendChild(make('strong', 'dbl-topps-vintage-panel-heading',
-        '1968 UNIFORM REFERENCE'));
+        year+' UNIFORM REFERENCE'));
       const edition = make('span', 'dbl-topps-vintage-uniform-edition');
       edition.appendChild(make('strong', 'dbl-topps-vintage-uniform-side',
         (card.uniform || 'home').toUpperCase()));
@@ -1347,6 +1375,7 @@
     if (card.type === 'moment') return momentFront(card);
     if (isBackgroundTest(card)) return backgroundTestFront(card);
     if (isUnderground(card)) return psychedelic.front(card, {make,art});
+    if(card.type==='topps-1969-uniform')return topps69UniformFront(card);
     if(card.type==='topps-1969-player')return topps69Front(card);
     if (isToppsPlayer(card)) return toppsPlayerFront(card);
     if (isToppsUniform(card)) return toppsUniformFront(card);
@@ -1444,7 +1473,7 @@
       }
       if (card.type === 'topps-1969-player' || isToppsPlayer(card) || isToppsUniform(card)) {
         back.classList.add('dbl-topps-collection-preview');
-        const year = card.type === 'topps-1969-player' ? '1969' : '1968';
+        const year = card.era === 1969 ? '1969' : '1968';
         Object.assign(back.style, {background: '#fff', color: '#444', border: '1px solid #ddd', borderRadius: '0', justifyContent: 'center', gap: '7%', padding: '0'});
         back.appendChild(make('strong', 'dbl-topps-preview-date', year));
         back.appendChild(make('strong', 'dbl-topps-preview-wordmark', 'TOPPS'));
@@ -2610,7 +2639,12 @@
       [tier.id, {label: tier.label, possible: 0, collected: 0}]));
     const all = [];
     let collected = 0;
-    if(series===4){const all=api.checklistTopps69.map(c=>({...c,team:c.teamName,franchiseKey:'tid:'+c.tid,franchiseName:c.franchiseName||c.teamName,label:c.rookie?'Topps 1969 Rookie':'Topps 1969 Base',owned:owned.has(c.id),copies:owned.get(c.id)?.count||0}));const collected=all.filter(c=>c.owned).length;return {all,collected,totals:{'topps-1969':{label:'Base players',possible:all.length,collected}}};}
+    if(series===4){
+      const all=api.checklistTopps69.map(c=>({...c,team:c.teamName,franchiseKey:'tid:'+c.tid,franchiseName:c.franchiseName||c.teamName,label:isToppsUniform(c)?'1969 Uniform · '+c.uniform.toUpperCase():c.rookie?'Topps 1969 Rookie':'Topps 1969 Base',owned:owned.has(c.id),copies:owned.get(c.id)?.count||0}));
+      const totals=Object.fromEntries(topps69Tiers.map(t=>[t.id,{label:t.id==='topps-1969'?'Base players':'1969 Uniforms',possible:0,collected:0}]));
+      let collected=0;for(const card of all){const t=totals[card.rarity];if(t){t.possible++;if(card.owned){t.collected++;collected++;}}}
+      return {all,collected,totals};
+    }
     if (series === 3) {
       const all = [], totals = Object.fromEntries(undergroundCompletionTiers.map(t =>
         [t.id, {label:t.label, possible:0, collected:0}]));
@@ -3007,15 +3041,15 @@
     checklistSeriesContext.textContent = topps69?'Topps 1969 · Player issue':underground
       ? '1968 Underground · Free Press Issue' : topps
         ? '1968 Topps · Test Issue' : 'Series 0 · Original FLAGSHIP set';
-    checklistDescription.textContent = topps69?'Every eligible 1969 player, including rookies.':underground
+    checklistDescription.textContent = topps69?'Every eligible 1969 player, including rookies, plus home and away uniform inserts.':underground
       ? 'Every eligible 1968 player as a psychedelic base card and a Headliners! insert, plus selected They Call Him… nickname cards.' : topps
       ? 'Every 1968-active player, including rookies, and home/away uniform inserts from the uploaded league archive.'
       : 'Every obtainable player edition and every eligible Base, Bronze, Silver and Gold Team Season insert. Editions check off when collected.';
-    checklistFranchiseDescription.textContent = topps69?'1969 player completion by franchise.':underground
+    checklistFranchiseDescription.textContent = topps69?'1969 player and uniform completion by franchise.':underground
       ? '1968 Underground Base, Headliners!, and curated They Call Him… editions by historical franchise; duplicates count once.' : topps
       ? '1968 Topps player and uniform completion, grouped by 1968 franchise. Duplicates count once.'
       : 'Completion by franchise, including peak-season player editions and historical Team Season inserts. Name changes stay grouped; duplicates count once.';
-    checklistNote.textContent = topps69?'Base player cards only. R identifies rookies. Duplicate cards count once.':underground
+    checklistNote.textContent = topps69?'One player card per eligible 1969 player plus a home and away uniform per team. Topps 1969 packs draw 80% players and 20% uniforms when both pools are available. R identifies rookies; duplicates count once.':underground
       ? 'Each eligible 1968 player has Base and Headliners! editions. They Call Him… contains only selected players with approved nicknames. If at least one is eligible, Underground-only pack slots are 90% Base, 5% Headliners!, and 5% nicknames; without eligible nicknames the split is 95% Base and 5% Headliners!. No inserts are guaranteed. Rookie indicators and saved collections remain unchanged.' : topps
       ? 'One plain-paper 1968 Topps card per eligible player, with rookie styling for first-season players, plus one home and one away uniform placeholder per 1968 team. No Chrome or Refractor tiers; rare autograph variations can appear but are not required for standard set completion. The checklist comes from the uploaded league export; owned cards remain saved even when that file is unloaded.'
       : 'One entry per player and standard eligible rarity: Base 35+, Chrome 45+, Refractor 55+, and Black Label 60+ peak OVR. Team Season Base is available for every season; Bronze for playoff teams, Silver for finalists, Gold for champions. Each finish is a separate collectible edition. Autographs remain separate; duplicates count once. Owned cards missing from a newer export stay in My Collection.';
@@ -3054,7 +3088,7 @@
     const progress = all.length ? collected / all.length * 100 : 0;
     checklistCounter(checklistStats, 'Overall · ' + progress.toFixed(1) + '%',
       collected, all.length);
-    if(activeChecklistSeries===4){const t=totals['topps-1969'];checklistCounter(checklistStats,t.label,t.collected,t.possible,'topps-1969');}
+    if(activeChecklistSeries===4){for(const tier of topps69Tiers){const t=totals[tier.id];checklistCounter(checklistStats,t.label,t.collected,t.possible,tier.id);}}
     else if (activeChecklistSeries === 3) {
       for (const tier of undergroundCompletionTiers) {
         const t = totals[tier.id];
@@ -3132,7 +3166,7 @@
       entry.appendChild(details);
       entry.appendChild(make('span', 'dbl-cards-checklist-ovr',
         card.type === 'moment' ? 'EVENT' : card.type === 'team-season' ? 'TEAM' :
-          card.type === 'topps-uniform' ? 'KIT' :
+          isToppsUniform(card) ? 'KIT' :
           card.type === 'topps-player' ? '1968' : 'OVR ' + card.peak));
       const edition = make('span', 'dbl-cards-checklist-edition', card.label);
       edition.dataset.rarity = card.rarity;
