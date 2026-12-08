@@ -83,7 +83,9 @@
   });
   const TOPPS_PLAYER = Object.freeze({id: 'topps-1968', label: '1968 Topps', insert: true});
   const TOPPS69 = Object.freeze({id:'topps-1969',label:'Topps 1969',insert:true});
+  const TOPPS69_UNIFORM = Object.freeze({id:'topps-1969-uniform',label:'1969 Uniform',insert:true});
   const TOPPS69_SERIES = 4;
+  const isTopps69 = card => card?.type === 'topps-1969-player' || card?.type === 'topps-1969-uniform';
   const TOPPS_UNIFORM = Object.freeze({id: 'topps-1968-uniform', label: 'Topps Uniform', insert: true});
   const BACKGROUND_TEST = Object.freeze({id: 'background-test', label: 'Background Test', insert: true});
   const UNDERGROUND_BASE = Object.freeze({id: 'underground-1968', label: 'Underground · Base', insert: true});
@@ -203,7 +205,7 @@
     return merged;
   }
   const tierIndex = Object.fromEntries(RARITIES.map((r, i) => [r.id, i]));
-  const tierMap = Object.fromEntries([...RARITIES, TEAM_INSERT, TOPPS_PLAYER, TOPPS_UNIFORM, BACKGROUND_TEST, UNDERGROUND_BASE, UNDERGROUND_HEADLINER, UNDERGROUND_NICKNAME, MOMENT, TOPPS69].map(r => [r.id, r]));
+  const tierMap = Object.fromEntries([...RARITIES, TEAM_INSERT, TOPPS_PLAYER, TOPPS_UNIFORM, BACKGROUND_TEST, UNDERGROUND_BASE, UNDERGROUND_HEADLINER, UNDERGROUND_NICKNAME, MOMENT, TOPPS69, TOPPS69_UNIFORM].map(r => [r.id, r]));
   const number = x => x == null || x === '' ? null : Number.isFinite(Number(x)) ? Number(x) : null;
   const integer = x => Number.isInteger(number(x)) ? number(x) : null;
   const str = x => typeof x === 'string' ? x.trim() : '';
@@ -298,6 +300,12 @@
   // This normalization is shared by local restore and cross-device imports.
   const cardColor = (value,fallback) => typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value) ? value : typeof value==='string' && /^#[0-9a-f]{3}$/i.test(value) ? '#'+value.slice(1).split('').map(c=>c+c).join('') : fallback;
   function normalize69(row,count,origins) {
+    if(row?.type==='topps-1969-uniform') {
+      const tid=integer(row.tid),uniform=str(row.uniform).toLowerCase();
+      if(row.rarity!==TOPPS69_UNIFORM.id||row.series!==TOPPS69_SERIES||integer(row.era)!==1969||row.autograph===true||tid===null||tid<0||!['home','away'].includes(uniform)||!Number.isInteger(count)||count<0||count>1000000)return null;
+      const teamName=str(row.teamName)||'Unknown team';
+      return {id:'topps:1969:uniform:'+tid+':'+uniform,type:'topps-1969-uniform',rarity:TOPPS69_UNIFORM.id,series:TOPPS69_SERIES,era:1969,tid,uniform,count,sourceCounts:origins,favorite:row.favorite===true,lastAddedAt:acquisitionTime(row.lastAddedAt),name:teamName+' · '+uniform.toUpperCase(),team:str(row.team)||'DBL',teamName,franchiseName:str(row.franchiseName)||teamName,region:str(row.region),nickname:str(row.nickname),teamLogo:photoUrl(row.teamLogo,true),primaryColor:cardColor(row.primaryColor,'#333333'),secondaryColor:cardColor(row.secondaryColor,'#ffffff'),uniformImage:photoUrl(row.uniformImage,true)};
+    }
     const pid=integer(row?.pid),tid=integer(row?.tid);
     if(row?.type!=='topps-1969-player'||row.rarity!==TOPPS69.id||row.series!==TOPPS69_SERIES||integer(row.era)!==1969||row.autograph===true||pid===null||pid<0||tid===null||tid<0||!Number.isInteger(count)||count<0||count>1000000)return null;
     return {id:'topps:1969:player:'+pid,type:'topps-1969-player',rarity:TOPPS69.id,series:TOPPS69_SERIES,era:1969,pid,tid,count,sourceCounts:origins,favorite:row.favorite===true,lastAddedAt:acquisitionTime(row.lastAddedAt),
@@ -325,6 +333,23 @@
     const gp=sum('gp'),avg=n=>gp?Math.round(n/gp*10)/10:0;
     return normalize69({type:'topps-1969-player',rarity:TOPPS69.id,series:TOPPS69_SERIES,era:1969,pid,tid,name:nameOf(player),firstName:str(player.firstName),lastName:str(player.lastName),team:historical.abbrev,teamName:historical.name,franchiseName:historical.name,teamLogo:historical.logo,primaryColor:colors[0],secondaryColor:colors[1],pos:str(rating.pos)||str(player.pos),jersey:jerseyOf(player,1969,tid,season),rookie:!(player.stats||[]).some(s=>!s.playoffs&&integer(s.season)<1969&&number(s.gp)>0),draftPick:player.draft?.pick,draftYear:player.draft?.year,college:player.college,ovr:rating.ovr,gp,ppg:avg(sum('pts')),rpg:avg(sum('orb')+sum('drb')||sum('trb')),apg:avg(sum('ast')),photo:player.imgURL},1,{});
   }
+  function build69Uniforms(teams,season,players) {
+    if(season<1969)return [];
+    const tids=new Set(players.map(p=>p.tid));
+    for(const [tid,team] of teams)if(team.history.some(row=>integer(row.season)===1969))tids.add(tid);
+    const result=[];
+    for(const tid of tids) {
+      const team=teams.get(tid),historical=teamAt(teams,tid,1969);
+      if(!team||!historical)continue;
+      const hist=team.history.filter(row=>integer(row.season)<=1969).slice(-1)[0];
+      const colors=season===1969?(team.colors?.length?team.colors:hist?.colors):hist?.colors;
+      for(const uniform of ['home','away']) {
+        const card=normalize69({type:'topps-1969-uniform',rarity:TOPPS69_UNIFORM.id,series:TOPPS69_SERIES,era:1969,tid,uniform,team:historical.abbrev,teamName:historical.name,franchiseName:historical.name,region:str(hist?.region)||team.region,nickname:str(hist?.name)||team.name,teamLogo:historical.logo,primaryColor:colors?.[0],secondaryColor:colors?.[1]},1,{});
+        if(card)result.push(card);
+      }
+    }
+    return result.sort((a,b)=>a.teamName.localeCompare(b.teamName)||a.uniform.localeCompare(b.uniform));
+  }
   function validate69(raw) {
     if(raw==null)return null;
     if(raw.year!==1969||typeof raw.locked!=='boolean'||!Array.isArray(raw.cards)||raw.cards.length>50000)throw Error('Invalid Topps 1969 archive.');
@@ -335,7 +360,7 @@
   function update69(target,fresh) {
     if(!fresh)return false;
     let changed=false;
-    for(const key of ['name','firstName','lastName','tid','team','teamName','franchiseName','teamLogo','primaryColor','secondaryColor','jersey','pos','rookie','draftPick','draftYear','college','ovr','gp','ppg','rpg','apg'])if(target[key]!==fresh[key]){target[key]=fresh[key];changed=true;}
+    for(const key of (target.type==='topps-1969-uniform'?['name','tid','team','teamName','franchiseName','teamLogo','primaryColor','secondaryColor','region','nickname','uniform','uniformImage']:['name','firstName','lastName','tid','team','teamName','franchiseName','teamLogo','primaryColor','secondaryColor','jersey','pos','rookie','draftPick','draftYear','college','ovr','gp','ppg','rpg','apg']))if(target[key]!==fresh[key]){target[key]=fresh[key];changed=true;}
     return changed;
   }
   function normalizedTopps(row, count, sourceLedger) {
@@ -911,7 +936,7 @@
         } else collection.set(item.id, item);
         continue;
       }
-      if (row?.type === 'topps-1969-player') {
+      if (isTopps69(row)) {
         const item=normalize69(row,qty,origins);if(!item)continue;item.tradeSpent=spent;
         const old=collection.get(item.id);if(old){old.sourceCounts=unionSourceCounts(old.sourceCounts,item.sourceCounts);old.tradeSpent=unionSourceCounts(old.tradeSpent||{},spent);old.count=netCopies(old.sourceCounts,old.tradeSpent);old.favorite||=item.favorite;old.lastAddedAt=Math.max(old.lastAddedAt||0,item.lastAddedAt||0);}else collection.set(item.id,item);
         continue;
@@ -1087,7 +1112,7 @@
           throw Error('The backup contains an ineligible Underground autograph.');
         item = normalizeUnderground(row, qty, origins);
         if (!item) throw Error('The backup contains an invalid 1968 Underground edition.');
-      } else if (row.type === 'topps-1969-player') {
+      } else if (isTopps69(row)) {
         item=normalize69(row,qty,origins);if(!item)throw Error('Invalid Topps 1969 card.');
       } else if (row.type === 'topps-player' || row.type === 'topps-uniform') {
         if (row.autograph === true && !canAutograph(row))
@@ -1178,7 +1203,12 @@
     if (!collectionLoaded) throw Error('Your collection is still restoring.');
     const incoming = validateImportBackup(backup);
     const nextArchive = preferredArchive(archive1968,incoming.archive1968);
-    const nextArchive69=preferredArchive(archive1969,incoming.archive1969);
+    let nextArchive69=preferredArchive(archive1969,incoming.archive1969);
+    if(nextArchive69){
+      const known=new Set(nextArchive69.cards.map(c=>c.id));
+      const extra=[...(archive1969?.cards||[]),...(incoming.archive1969?.cards||[])].filter(c=>c.type==='topps-1969-uniform'&&!known.has(c.id)&&known.add(c.id));
+      if(extra.length)nextArchive69={...nextArchive69,cards:[...nextArchive69.cards,...extra]};
+    }
     const multiplierPreview = incoming.playerValueMultipliers === null
       ? {added:0,updated:0,changed:false}
       : market.previewPlayerMultiplierMerge(incoming.playerValueMultipliers);
@@ -1234,7 +1264,7 @@
         if (updateBackgroundTest(current, imported)) refreshed = true;
       } else if (imported.type === 'underground-player') {
         if (updateUnderground(current, imported)) refreshed = true;
-      } else if (imported.type === 'topps-1969-player') {
+      } else if (isTopps69(imported)) {
         if(update69(current,nextArchive69?.cards.find(c=>c.id===id)||imported))refreshed=true;
       } else if (imported.type === 'topps-player' || imported.type === 'topps-uniform') {
         // Rankless older backups must not erase a valid top-10 rookie rank
@@ -1274,7 +1304,7 @@
     }
     for (const item of next.values()) if (applyArchiveCard(item,nextArchive)) refreshed = true;
     if (nextArchive !== archive1968 || nextArchive69 !== archive1969) refreshed = true;
-    if(nextArchive69?.locked)for(const item of next.values())if(item.type==='topps-1969-player'&&update69(item,nextArchive69.cards.find(c=>c.id===item.id)))refreshed=true;
+    if(nextArchive69?.locked)for(const item of next.values())if(isTopps69(item)&&update69(item,nextArchive69.cards.find(c=>c.id===item.id)))refreshed=true;
     const nextMarketTaken = new Set([...marketTaken, ...incoming.marketTaken]);
     while (nextMarketTaken.size > 4000)
       nextMarketTaken.delete(nextMarketTaken.values().next().value);
@@ -1411,7 +1441,7 @@
     if (!collectionLoaded || mergingCollection || deletingCards || trading || !poolFile || !collection.size) return;
     let modified = false;
     for (const item of collection.values()) {
-      if(item.type==='topps-1969-player'){if(update69(item,topps69ById.get(item.id)))modified=true;continue;}
+      if(isTopps69(item)){if(update69(item,topps69ById.get(item.id)))modified=true;continue;}
       if (archive1968?.locked && vintage1968(item)) {
         if (applyArchiveCard(item)) modified = true;
         continue;
@@ -1690,7 +1720,20 @@
     };
     if(packType==='topps-1969') {
       if(activeSeason<1969||!topps69Pool.length)return [];
-      const available=[...topps69Pool];for(let i=0;i<5;i++){const source=available.length?available:topps69Pool;const j=Math.floor(Math.random()*source.length);picks.push({...source[j],count:1});if(available.length)available.splice(j,1);}return finish();
+      const players=topps69Pool.filter(c=>c.type==='topps-1969-player');
+      const uniforms=topps69Pool.filter(c=>c.type==='topps-1969-uniform');
+      for(let i=0;i<5;i++){
+        const wantUniform=Math.random()<TOPPS_UNIFORM_SHARE;
+        const preferred=wantUniform?uniforms:players,fallback=wantUniform?players:uniforms;
+        const source=preferred.length?preferred:fallback;
+        const unused=source.filter(c=>!takenToppsIds.has(c.id));
+        const draw=unused.length?unused:source;
+        const card=draw[Math.floor(Math.random()*draw.length)];
+        if(!card)return [];
+        takenToppsIds.add(card.id);
+        picks.push({...card,count:1});
+      }
+      return finish();
     }
     if (packType === 'background-test') {
       if (!backgroundTestPool.length) return [];
@@ -1845,7 +1888,7 @@
           updateBackgroundTest(owned, card);
         } else if (card.type === 'underground-player') {
           updateUnderground(owned, card);
-        } else if(card.type==='topps-1969-player'){update69(owned,topps69ById.get(card.id)||card);
+        } else if(isTopps69(card)){update69(owned,topps69ById.get(card.id)||card);
         } else if (card.type === 'topps-player' || card.type === 'topps-uniform') {
           updateTopps(owned, card);
         } else if (card.type === 'moment') {
@@ -2143,9 +2186,17 @@
         if (season > TOPPS_YEAR) for (const [id,card] of previous) if (!merged.has(id)) merged.set(id,card);
         if (merged.size) archive1968 = {year:TOPPS_YEAR,locked:season>TOPPS_YEAR,cards:[...merged.values()]};
       }
+      for(const card of build69Uniforms(teams,season,[...next69.values(),...(archive1969?.cards||[]).filter(c=>c.type==='topps-1969-player')]))next69.set(card.id,card);
       if(season>=1969&&!archive1969?.locked){
         if(season>1969&&archive1969)for(const old of archive1969.cards)next69.set(old.id,old);
         if(next69.size)archive1969={year:1969,locked:season>1969,cards:[...next69.values()]};
+      }
+      // Upgrade already-locked legacy player-only archives with missing uniforms
+      // from the verified 1969 team history, without replacing issued players.
+      if(season>=1969&&archive1969?.locked){
+        const existing=new Set(archive1969.cards.map(c=>c.id));
+        const additions=[...next69.values()].filter(c=>c.type==='topps-1969-uniform'&&!existing.has(c.id));
+        if(additions.length)archive1969={...archive1969,cards:[...archive1969.cards,...additions]};
       }
       topps69Pool=season>=1969?(archive1969?.cards||[]):[];topps69ById=new Map(topps69Pool.map(c=>[c.id,c]));
       currentPortraits = nextPortraits;
@@ -2240,8 +2291,8 @@
     if (card.type === 'moment') return Math.round(85 * 1.5 * (({base:1,bronze:1.65,silver:2.65,gold:4.3})[card.teamVariant || 'base'] || 1))/100;
     const year = activeSeason ?? integer(card.era) ?? TOPPS_YEAR;
     const profile = marketProfiles.get(integer(card.pid)) || null;
-    const team = card.type === 'topps-uniform'
-      ? teamSeasonById.get('team:' + integer(card.tid) + ':' + TOPPS_YEAR)
+    const team = card.type === 'topps-uniform' || card.type === 'topps-1969-uniform'
+      ? teamSeasonById.get('team:' + integer(card.tid) + ':' + integer(card.era))
       : card.type === 'team-season' ? teamSeasonById.get(card.id) : null;
     // Prefer current 1968 ranking when available, even if an older saved
     // copy has stale metadata; otherwise honor its persisted rookieRank.
@@ -2336,7 +2387,7 @@
   // remain neutral. A signed card receives the autograph weight only.
   function marketOfferWeight(card) {
     if (card.autograph === true) return .75;
-    if (['crome','refractor','black-label',TEAM_INSERT.id,TOPPS_UNIFORM.id,
+    if (['crome','refractor','black-label',TEAM_INSERT.id,TOPPS_UNIFORM.id,TOPPS69_UNIFORM.id,
         UNDERGROUND_HEADLINER.id,UNDERGROUND_NICKNAME.id,MOMENT.id].includes(card.rarity)) return 1.30;
     return 1;
   }
@@ -2495,7 +2546,7 @@
   }
   const api = Object.freeze({
     currentSeries: CARD_SERIES,
-    rarities: [...RARITIES, TEAM_INSERT, TOPPS_PLAYER, TOPPS_UNIFORM, BACKGROUND_TEST, UNDERGROUND_BASE, UNDERGROUND_HEADLINER, UNDERGROUND_NICKNAME, MOMENT, TOPPS69].map(r => Object.freeze({
+    rarities: [...RARITIES, TEAM_INSERT, TOPPS_PLAYER, TOPPS_UNIFORM, BACKGROUND_TEST, UNDERGROUND_BASE, UNDERGROUND_HEADLINER, UNDERGROUND_NICKNAME, MOMENT, TOPPS69, TOPPS69_UNIFORM].map(r => Object.freeze({
       ...r, minOvr: MIN_OVR_BY_RARITY[r.id]
     })),
     exportCollection, previewCollectionMerge, mergeCollection,
@@ -2601,7 +2652,7 @@
       };
     },
     findTeamLogo(card) {
-      if(card?.type==='topps-1969-player')return card.teamLogo||'';
+      if(isTopps69(card))return card.teamLogo||'';
       if (vintage1968(card) && archive1968?.locked) return archive1968.cards.find(c=>c.id===baseCardId(card))?.teamLogo || card.teamLogo || '';
       if (card?.type === 'team-season') {
         return teamSeasonById.get(card.id)?.logo || card.teamLogo || '';
@@ -2618,7 +2669,7 @@
       return {
         hasFile: !!currentFile, loading: scanning,
         ready: collectionLoaded, poolSize: pool.length,
-        topps69PoolSize:topps69Pool.length,topps69Available:activeSeason!==null&&activeSeason>=1969,
+        topps69PoolSize:topps69Pool.length,topps69UniformPoolSize:topps69Pool.filter(c=>c.type==='topps-1969-uniform').length,topps69Available:activeSeason!==null&&activeSeason>=1969,
         toppsPoolSize: toppsById.size, backgroundTestPoolSize: backgroundTestPool.length,
         undergroundPoolSize: undergroundBasePool.length,
         undergroundNicknamePoolSize: undergroundNicknamePool.length,
