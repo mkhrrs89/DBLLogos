@@ -67,6 +67,8 @@
   const TOPPS_YEAR = 1968, TOPPS_SERIES = 1, TOPPS_INSERT_RATE = .15;
   const TOPPS_UNIFORM_SHARE = .20;
   const TOPPS69_UNIFORM_SHARE = .05;
+  // New issue gets its own mixed-pack band once its catalog unlocks.
+  const TOPPS69_INSERT_RATE = .15;
   const BACKGROUND_TEST_SERIES = 2;
   const UNDERGROUND_SERIES = 3;
   const UNDERGROUND_HEADLINER_CHANCE = .05;
@@ -1694,6 +1696,17 @@
     const draw = unused.length ? unused : source;
     return draw[Math.floor(Math.random() * draw.length)];
   }
+  function chooseTopps69Insert(takenIds) {
+    if(activeSeason<1969||!topps69Pool.length)return null;
+    const players=topps69Pool.filter(c=>c.type==='topps-1969-player');
+    const uniforms=topps69Pool.filter(c=>c.type==='topps-1969-uniform');
+    const wantUniform=Math.random()<TOPPS69_UNIFORM_SHARE;
+    const preferred=wantUniform?uniforms:players,fallback=wantUniform?players:uniforms;
+    const source=preferred.length?preferred:fallback;
+    const unused=source.filter(c=>!takenIds.has(c.id));
+    const draw=unused.length?unused:source;
+    return draw.length?draw[Math.floor(Math.random()*draw.length)]:null;
+  }
   function chooseUndergroundMixedInsert(headliner, takenPids, takenIds) {
     const cards = headliner ? undergroundHeadlinerPool : undergroundBasePool;
     if (!cards.length) return null;
@@ -1721,15 +1734,8 @@
     };
     if(packType==='topps-1969') {
       if(activeSeason<1969||!topps69Pool.length)return [];
-      const players=topps69Pool.filter(c=>c.type==='topps-1969-player');
-      const uniforms=topps69Pool.filter(c=>c.type==='topps-1969-uniform');
       for(let i=0;i<5;i++){
-        const wantUniform=Math.random()<TOPPS69_UNIFORM_SHARE;
-        const preferred=wantUniform?uniforms:players,fallback=wantUniform?players:uniforms;
-        const source=preferred.length?preferred:fallback;
-        const unused=source.filter(c=>!takenToppsIds.has(c.id));
-        const draw=unused.length?unused:source;
-        const card=draw[Math.floor(Math.random()*draw.length)];
+        const card=chooseTopps69Insert(takenToppsIds);
         if(!card)return [];
         takenToppsIds.add(card.id);
         picks.push({...card,count:1});
@@ -1789,12 +1795,13 @@
     for (let i = 0; i < 5; i++) {
       const mythicalTier = sampleMythical(nextPity);
       // Mutually exclusive non-Mythical slot bands: Team Season 3%,
-      // 1968 Topps 15%, Underground Base 4%, Headliners 1% when available.
+      // 1968 Topps 15%, 1969 Topps 15% after unlock, Underground Base 4%, Headliners 1% when available.
       // Existing Team Season and Topps chances are unchanged, and no
       // fifth-slot guarantee or Mythical/pity behavior is altered.
       if (!mythicalTier) {
         const teamChance = teamSeasonPool.length ? TEAM_INSERT_RATE : 0;
         const toppsChance = toppsById.size ? TOPPS_INSERT_RATE : 0;
+        const topps69Chance = activeSeason>=1969 && topps69Pool.length ? TOPPS69_INSERT_RATE : 0;
         const undergroundBaseChance = undergroundBasePool.length ?
           UNDERGROUND_MIXED_BASE_RATE : 0;
         const undergroundHeadlinerChance = undergroundHeadlinerPool.length ?
@@ -1818,7 +1825,16 @@
             continue;
           }
         }
-        const undergroundStart = teamChance + toppsChance;
+        const topps69Start = teamChance + toppsChance;
+        if (roll >= topps69Start && roll < topps69Start + topps69Chance) {
+          const insert = chooseTopps69Insert(takenToppsIds);
+          if (insert) {
+            takenToppsIds.add(insert.id);
+            picks.push({...insert,count:1});
+            continue;
+          }
+        }
+        const undergroundStart = topps69Start + topps69Chance;
         const momentStart = undergroundStart + undergroundBaseChance + undergroundHeadlinerChance;
         if (roll >= momentStart && roll < momentStart + MOMENT_RATE && moments.length) {
           const available = moments.filter(card => !takenMoments.has(card.id));
