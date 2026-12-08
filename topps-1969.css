@@ -13,3 +13,24 @@
 .dbl-topps69-rookie{position:absolute;right:0;top:50%;transform:translateY(-50%);font:400 9cqw/1 Arial,sans-serif;color:#111;}
 .dbl-topps69-footer{display:flex;align-items:center;justify-content:center;text-transform:uppercase;font:400 5cqw/1 Arial,sans-serif;white-space:nowrap;overflow:hidden;}
 #cardsTopps69PackType[hidden],[data-topps69-gate][hidden]{display:none!important;}
+
+/* 1969 uniform insert: same stock and pennant as the player issue.
+   The jersey is contained, never cropped or stretched. */
+.dbl-cards-card .dbl-topps69-uniform-front {
+  grid-template-rows:79.8% 14.1% 6.1%;
+}
+.dbl-topps69-uniform-front .dbl-topps69-uniform-art {
+  position:relative;inset:auto;margin:4% 3.5% 3%;
+  min-width:0;min-height:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.dbl-topps69-uniform-front .dbl-topps-uniform-image {
+  object-fit:contain;filter:none;
+}
+.dbl-topps69-uniform-front .dbl-topps69-bar {
+  grid-template-columns:16% minmax(0,1fr);
+}
+.dbl-topps69-uniform-front .dbl-topps69-flag {padding-right:16%;}
+.dbl-topps69-uniform-front .dbl-topps69-first {font-size:5.6cqw;}
+.dbl-topps69-uniform-front .dbl-topps69-last {font-size:9.5cqw;}
+.dbl-topps69-uniform-front .dbl-topps69-footer {letter-spacing:.18em;font-size:4.9cqw;}
