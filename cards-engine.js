@@ -66,6 +66,7 @@
   // slot; all five slots now follow the published odds without guarantees.
   const TOPPS_YEAR = 1968, TOPPS_SERIES = 1, TOPPS_INSERT_RATE = .15;
   const TOPPS_UNIFORM_SHARE = .20;
+  const TOPPS69_UNIFORM_SHARE = .05;
   const BACKGROUND_TEST_SERIES = 2;
   const UNDERGROUND_SERIES = 3;
   const UNDERGROUND_HEADLINER_CHANCE = .05;
@@ -1723,7 +1724,7 @@
       const players=topps69Pool.filter(c=>c.type==='topps-1969-player');
       const uniforms=topps69Pool.filter(c=>c.type==='topps-1969-uniform');
       for(let i=0;i<5;i++){
-        const wantUniform=Math.random()<TOPPS_UNIFORM_SHARE;
+        const wantUniform=Math.random()<TOPPS69_UNIFORM_SHARE;
         const preferred=wantUniform?uniforms:players,fallback=wantUniform?players:uniforms;
         const source=preferred.length?preferred:fallback;
         const unused=source.filter(c=>!takenToppsIds.has(c.id));
