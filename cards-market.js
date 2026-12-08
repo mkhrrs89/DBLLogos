@@ -173,7 +173,7 @@
     // Neither historical team inserts nor uniform issues represent a PID.
     // Experimental Background Test cards have no base market price; those
     // remain unpriced rather than gaining an invented valuation.
-    if (!card || card.type === 'team-season' || card.type === 'topps-uniform' ||
+    if (!card || card.type === 'team-season' || (card.type === 'topps-uniform' || card.type === 'topps-1969-uniform') ||
         !(base > 0) || !Number.isFinite(base)) return base;
     const factor = playerMultiplier(card.pid);
     return factor === 1 ? base : Math.round((base * factor + Number.EPSILON) * 100) / 100;
@@ -194,6 +194,7 @@
     'topps-1968': 1.2,
     'topps-1969': 1.2,
     'topps-1968-uniform': 1.2 * Math.pow(1 / .20, .52),
+    'topps-1969-uniform': 1.2 * Math.pow(1 / .20, .52),
     'underground-1968': 1.2,
     'underground-headliner': 1.2 * Math.pow(1 / .20, .52),
     'underground-nickname': 1.2 * Math.pow(1 / .05, .52)
@@ -253,7 +254,7 @@
     const elapsed = Math.max(0, (yr(asOfYear) ?? issueYear) - issueYear);
     // Gentle period-era aging, never modern collectible speculation.
     const vintage = 1 + Math.min(.35, Math.log1p(elapsed) * .08);
-    if (card.type === 'team-season' || card.type === 'topps-uniform') {
+    if (card.type === 'team-season' || (card.type === 'topps-uniform' || card.type === 'topps-1969-uniform')) {
       const team = seasonTeam || card;
       const won = num(team.won), lost = num(team.lost);
       const gp = won !== null && lost !== null ? won + lost +
@@ -270,7 +271,7 @@
       const editionValue = card.type !== 'team-season' ? 1 :
         ({base:1,bronze:1.65,silver:2.65,gold:4.3})[card.teamVariant || 'base'] || 1;
       // Preserve the small period-era starter and Topps Uniform price.
-      const starter = card.type === 'topps-uniform' ? .05 : .03;
+      const starter = (card.type === 'topps-uniform' || card.type === 'topps-1969-uniform') ? .05 : .03;
       return Math.round(clamp(starter * multiple * strength * playoff *
         title * editionValue * vintage, .01, 250) * 100) / 100;
     }
@@ -323,7 +324,7 @@
     // autograph premium applies to Black Label, Mythicals, and Underground
     // just as it already applies to other signable player cards.
     const signed = card.autograph === true &&
-      card.type !== 'team-season' && card.type !== 'topps-uniform';
+      card.type !== 'team-season' && card.type !== 'topps-uniform' && card.type !== 'topps-1969-uniform';
     const autographPrice = signed ? Math.round((base * 8 + Number.EPSILON) * 100) / 100 : base;
     return boostedPrice(card, autographPrice);
   }
