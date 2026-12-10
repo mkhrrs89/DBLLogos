@@ -1,0 +1,117 @@
+
+media:
+  input: lore/images
+  output: /lore/images
+
+content:
+  - name: seasons
+    label: Seasons
+    type: collection
+    path: lore/seasons
+    filename: "{year}.md"
+    fields:
+      - { name: title, label: Season Title, type: string, required: true }
+      - { name: year, label: Year, type: number, required: true }
+      - { name: summary, label: Season Summary, type: text }
+      - { name: cover, label: Featured Image, type: image }
+      - { name: storylines, label: Major Storylines, type: rich-text }
+      - { name: developments, label: League Developments, type: rich-text }
+      - { name: postseason, label: Postseason Recap, type: rich-text }
+      - { name: legacy, label: Historical Significance, type: rich-text }
+      - name: status
+        label: Canon Status
+        type: select
+        options:
+          values: [Canon, Draft, Needs Review, Retconned]
+      - { name: body, label: Additional Lore, type: rich-text }
+
+  - name: players
+    label: Players
+    type: collection
+    path: lore/players
+    filename: "{primary}.md"
+    fields:
+      - { name: title, label: Player Name, type: string, required: true }
+      - { name: pid, label: ZenGM Player ID, type: number }
+      - { name: nickname, label: Nickname, type: string }
+      - { name: portrait, label: Portrait, type: image }
+      - { name: personality, label: Personality, type: rich-text }
+      - { name: background, label: Early Life, type: rich-text }
+      - { name: career, label: Career Narrative, type: rich-text }
+      - { name: legacy, label: Legacy, type: rich-text }
+      - { name: body, label: Additional Lore, type: rich-text }
+
+  - name: franchises
+    label: Franchises
+    type: collection
+    path: lore/franchises
+    filename: "{primary}.md"
+    fields:
+      - { name: title, label: Franchise Name, type: string, required: true }
+      - { name: founded, label: Founding Year, type: number }
+      - { name: logo, label: Logo, type: image }
+      - { name: identity, label: Franchise Identity, type: rich-text }
+      - { name: history, label: Franchise History, type: rich-text }
+      - { name: rivalries, label: Rivalries, type: rich-text }
+      - { name: traditions, label: Traditions and Culture, type: rich-text }
+      - { name: body, label: Additional Lore, type: rich-text }
+
+  - name: moments
+    label: Historic Moments
+    type: collection
+    path: lore/moments
+    filename: "{primary}.md"
+    fields:
+      - { name: title, label: Moment Title, type: string, required: true }
+      - { name: year, label: Year, type: number }
+      - { name: subtitle, label: Subtitle, type: string }
+      - { name: image, label: Featured Image, type: image }
+      - name: category
+        label: Category
+        type: select
+        options:
+          values: [Historic Game, Record, Milestone, Controversy, Cultural Event, Other]
+      - { name: players, label: Associated Player IDs, type: number, list: true }
+      - { name: teams, label: Associated Teams, type: string, list: true }
+      - { name: summary, label: Short Summary, type: text }
+      - { name: body, label: Full Story, type: rich-text }
+
+  - name: stories
+    label: Stories
+    type: collection
+    path: lore/stories
+    filename: "{primary}.md"
+    fields:
+      - { name: title, label: Story Title, type: string, required: true }
+      - { name: year, label: Year, type: number }
+      - { name: image, label: Featured Image, type: image }
+      - name: category
+        label: Category
+        type: select
+        options:
+          values: [Rivalry, Scandal, Rumor, Biography, Culture, Other]
+      - { name: summary, label: Short Summary, type: text }
+      - name: status
+        label: Canon Status
+        type: select
+        options:
+          values: [Canon, Draft, Needs Review, Retconned]
+      - { name: body, label: Full Story, type: rich-text }
+
+  - name: history
+    label: League History
+    type: collection
+    path: lore/history
+    filename: "{primary}.md"
+    fields:
+      - { name: title, label: Title, type: string, required: true }
+      - { name: start_year, label: Starting Year, type: number }
+      - { name: end_year, label: Ending Year, type: number }
+      - { name: image, label: Featured Image, type: image }
+      - name: category
+        label: Category
+        type: select
+        options:
+          values: [Era, Expansion, Rule Change, Organization, Culture, Other]
+      - { name: summary, label: Summary, type: text }
+      - { name: body, label: Full History, type: rich-text }
