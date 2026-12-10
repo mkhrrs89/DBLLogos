@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="./topps-1970.css?v=20261119-prelaunch-1970-v1" />
     <link rel="stylesheet" href="./story-generator.css?v=20261128-manual-story-cast-v2" />
     <link rel="stylesheet" href="./storylines.css?v=20261119-storylines-v1" />
+    <link rel="stylesheet" href="./encyclopedia.css?v=20261210-v1" />
     <link rel="stylesheet" href="./notes-timeline.css?v=20261118-notes-history-v1" />
     <link rel="stylesheet" href="./color-schemes.css?v=20260922-colored-headers" />
     <link rel="stylesheet" href="./logos-by-year.css?v=20261012-fallbacks" />
@@ -183,6 +184,7 @@
             <div class="tab-group-menu" data-tab-group="stories">
               <button id="storiesTabBtn" class="tab-btn" type="button" aria-selected="false" data-panel-id="storiesPanel">Stories</button>
               <button id="storylinesTabBtn" class="tab-btn" type="button" aria-selected="false">Storylines</button>
+              <button id="encyclopediaTabBtn" class="tab-btn" type="button" aria-selected="false" data-panel-id="encyclopediaPanel">Encyclopedia</button>
             </div>
           </details>
           <details class="tab-group">
@@ -835,6 +837,34 @@
               <p class="storylines-empty">No ongoing storylines yet.</p>
             </div>
           </section>
+        </section>
+
+        <section id="encyclopediaPanel" class="panel dbl-encyclopedia" aria-labelledby="encyclopediaTitle" hidden>
+          <header class="ency-hero">
+            <div>
+              <p class="eyebrow">DBL Historical Archive</p>
+              <h2 id="encyclopediaTitle">Encyclopedia</h2>
+              <p>Explore the league's people, places, seasons and stories.</p>
+            </div>
+            <div class="ency-actions">
+              <a class="ency-button" href="https://app.pagescms.org/" target="_blank" rel="noopener noreferrer">Edit lore ↗</a>
+              <button type="button" id="encyRefresh" class="ency-button">Refresh</button>
+            </div>
+          </header>
+          <div id="encyBrowse">
+            <div class="ency-controls">
+              <label class="ency-search-label">Search the archive<input id="encySearch" type="search" placeholder="Search titles, players, teams and stories…" autocomplete="off"></label>
+              <label>Year<select id="encyYear"><option value="">Any year</option></select></label>
+              <label>Canon status<select id="encyStatus"><option value="current">Canon / unmarked</option><option value="all">All statuses</option><option value="Canon">Canon</option><option value="Draft">Draft</option><option value="Needs Review">Needs review</option><option value="Retconned">Retconned</option></select></label>
+              <label>Sort<select id="encySort"><option value="newest">Newest year</option><option value="oldest">Oldest year</option><option value="title">Title A–Z</option></select></label>
+            </div>
+            <div id="encyCategories" class="ency-categories" aria-label="Lore categories"></div>
+            <div class="ency-list-heading"><h3 id="encyResultsTitle">Explore the archive</h3><button id="encyRandom" class="ency-button" type="button" hidden>Surprise me</button></div>
+            <p id="encyMessage" class="ency-message" role="status" aria-live="polite"></p>
+            <div id="encyResults" class="ency-results"></div>
+            <button type="button" id="encyMore" class="ency-button ency-more" hidden>Show more</button>
+          </div>
+          <article id="encyArticle" class="ency-article" hidden></article>
         </section>
 
         <section id="notesTimelinePanel" class="panel notes-timeline-panel" aria-label="Player and team notes timeline" hidden>
@@ -1728,7 +1758,8 @@
     <script src="./colleges.js?v=20261027-hide-assigned-filter"></script>
     <script src="./settings.js?v=20261117-multiplier-delete-confirm"></script>
     <script src="./saved-links-backup.js?v=20261204-merge-v1"></script>
-    <script src="./tab-router.js?v=20261201-mobile-drawer-v2"></script>
+    <script src="./encyclopedia.js?v=20261210-v1"></script>
+    <script src="./tab-router.js?v=20261210-encyclopedia-v1"></script>
     <script src="./bar-chart-race.js?v=20261206-contract-values-v2"></script>
     <script src="./best-groups.js?v=20261204-v2"></script>
     <script src="./shortcuts.js?v=20261204-group-subtabs-v1"></script>

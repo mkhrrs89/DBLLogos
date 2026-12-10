@@ -1,0 +1,265 @@
+// Read-only Pages CMS archive. GitHub main is the source of truth; no local data is written.
+(function encyclopedia(){
+  'use strict';
+  const panel=document.getElementById('encyclopediaPanel');
+  if(!panel)return;
+  const $=id=>document.getElementById(id);
+  const categories={seasons:'Seasons',players:'Players',franchises:'Franchises',moments:'Historic Moments',stories:'Stories',history:'League History'};
+  const fields={
+    seasons:[['storylines','Major storylines'],['developments','League developments'],['postseason','Postseason recap'],['legacy','Historical significance'],['body','Additional lore']],
+    players:[['personality','Personality'],['background','Early life'],['career','Career narrative'],['legacy','Legacy'],['body','Additional lore']],
+    franchises:[['identity','Franchise identity'],['history','Franchise history'],['rivalries','Rivalries'],['traditions','Traditions and culture'],['body','Additional lore']],
+    moments:[['body','Full story']],stories:[['body','Full story']],history:[['body','Full history']]
+  };
+  const repo='mkhrrs89/DBLLogos',api='https://api.github.com/repos/'+repo;
+  const PAGE=24;
+  let entries=[],revision='',ready=false,loading=false,error='',category='',limit=PAGE,selected=null,run=0,matched=[],timer,libsPromise;
+  const browse=$('encyBrowse'),article=$('encyArticle'),search=$('encySearch'),year=$('encyYear'),status=$('encyStatus'),sort=$('encySort'),results=$('encyResults'),message=$('encyMessage'),more=$('encyMore'),random=$('encyRandom'),refresh=$('encyRefresh'),categoryBox=$('encyCategories');
+  const str=v=>typeof v==='string'?v:typeof v==='number'?String(v):'';
+  const make=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+  const button=(txt,handler,cls='ency-button')=>{const n=make('button',cls,txt);n.type='button';n.addEventListener('click',handler);return n};
+  function pathUrl(path,rev=revision){return 'https://raw.githubusercontent.com/'+repo+'/'+rev+'/'+path.split('/').map(encodeURIComponent).join('/')}
+  function resolveUrl(value,record){
+    if(typeof value!=='string'||!value.trim())return '';
+    let raw=value.trim();
+    try{
+      if(/^https?:\/\//i.test(raw)){const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password?u.href:''}
+      if(/^[a-z][a-z0-9+.-]*:|^\/\//i.test(raw))return '';
+      // Pages CMS stores image paths from the repository root; ordinary Markdown
+      // relative paths are resolved relative to the current entry.
+      const root=raw.startsWith('/')||raw.startsWith('lore/')||raw.startsWith('assets/');
+      const u=new URL(raw.replace(/^\/+/,''),'https://repository.invalid/'+(root?'':record.path.slice(0,record.path.lastIndexOf('/')+1)));
+      if(u.origin!=='https://repository.invalid')return '';
+      const path=decodeURIComponent(u.pathname).replace(/^\/+/,'');
+      return pathUrl(path,record.rev)+u.search+u.hash;
+    }catch(_){return ''}
+  }
+  function loadScript(url,available){
+    if(available())return Promise.resolve();
+    return new Promise((resolve,reject)=>{
+      const s=document.createElement('script');s.src=url;s.async=true;
+      const fail=()=>{clearTimeout(timeout);s.remove();reject(Error('Could not load the article reader.'))};
+      const timeout=setTimeout(fail,15000);
+      s.onload=()=>{clearTimeout(timeout);if(available())resolve();else fail()};
+      s.onerror=fail;document.head.appendChild(s);
+    });
+  }
+  function libraries(){
+    if(!libsPromise)libsPromise=Promise.all([
+      loadScript('https://cdn.jsdelivr.net/npm/js-yaml@4.1.1/dist/js-yaml.min.js',()=>typeof window.jsyaml?.load==='function'),
+      loadScript('https://cdn.jsdelivr.net/npm/marked@15.0.12/lib/marked.umd.js',()=>typeof window.marked?.parse==='function'),
+      loadScript('https://cdn.jsdelivr.net/npm/dompurify@3.2.7/dist/purify.min.js',()=>typeof window.DOMPurify?.sanitize==='function')
+    ]).catch(e=>{libsPromise=null;throw e});
+    return libsPromise;
+  }
+  async function get(url){
+    const response=await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout?AbortSignal.timeout(20000):undefined});
+    if(!response.ok){
+      if(response.status===403||response.status===429)throw Error('GitHub is temporarily limiting requests. Try Refresh again later.');
+      throw Error('GitHub returned HTTP '+response.status+'.');
+    }
+    return response;
+  }
+  function parse(raw,record){
+    raw=raw.replace(/^\uFEFF/,'').replace(/\r\n/g,'\n');
+    const front=raw.match(/^---[ \t]*\n([\s\S]*?)\n(?:---|\.\.\.)[ \t]*(?:\n|$)/);
+    if(raw.startsWith('---\n')&&!front)throw Error('Unclosed YAML front matter.');
+    const data=front?(window.jsyaml.load(front[1],{schema:window.jsyaml.JSON_SCHEMA})||{}):{};
+    if(typeof data!=='object'||Array.isArray(data))throw Error('Invalid YAML front matter.');
+    const title=str(data.title).trim()||record.path.split('/').pop().replace(/\.md$/i,'').replace(/[-_]/g,' ');
+    const y=Number(data.year||data.start_year||data.founded||(record.kind==='seasons'?record.path.match(/\/(\d{4})\.md$/)?.[1]:0));
+    const end=Number(data.end_year||y);
+    const body=front?raw.slice(front[0].length).trim():raw.trim();
+    return {data,title,year:Number.isInteger(y)&&y>=1000&&y<=9999?y:null,end:Number.isInteger(end)&&end>=y&&end<=9999?end:null,body,status:str(data.status).trim(),image:str(data.cover||data.portrait||data.logo||data.image),summary:str(data.summary||data.subtitle),searchText:[title,record.kind,raw].join(' ').toLowerCase()};
+  }
+  async function read(record){
+    if(record.value||record.failed)return;
+    if(!record.promise)record.promise=(async()=>{
+      try{
+        await libraries();
+        record.value=parse(await (await get(pathUrl(record.path,record.rev))).text(),record);
+      }catch(e){record.failed=true;console.warn('Encyclopedia entry:',record.path,e)}
+    })();
+    await record.promise;
+  }
+  function baseEntries(){return category&&category!=='all'?entries.filter(r=>r.kind===category):entries}
+  function isCurrent(v){return !v.status||v.status.toLowerCase()==='canon'}
+  function eligible(r){
+    const v=r.value;if(!v)return false;
+    const s=status.value;
+    if(s==='current'&&!isCurrent(v))return false;
+    if(s!=='all'&&s!=='current'&&v.status.toLowerCase()!==s.toLowerCase())return false;
+    if(year.value&&(!v.year||Number(year.value)<v.year||Number(year.value)>(v.end||v.year)))return false;
+    return search.value.trim().toLowerCase().split(/\s+/).every(q=>v.searchText.includes(q));
+  }
+  function updateYears(){
+    const previous=year.value,set=new Set();
+    for(const r of baseEntries()){
+      const v=r.value;if(!v?.year)continue;
+      // Bound malformed or very broad spans; the range still filters correctly.
+      for(let y=v.year;y<=Math.min(v.end||v.year,v.year+250);y++)set.add(y);
+    }
+    if(previous)set.add(Number(previous));
+    const choices=[...set].sort((a,b)=>a-b);
+    year.replaceChildren(new Option('Any year',''),...choices.map(y=>new Option(String(y),String(y))));
+    year.value=previous;
+  }
+  function renderCategories(){
+    categoryBox.replaceChildren();
+    for(const [key,label] of [['all','All entries'],...Object.entries(categories)]){
+      const count=key==='all'?entries.length:entries.filter(r=>r.kind===key).length;
+      const b=button('',()=>choose(key),'ency-category');
+      b.setAttribute('aria-pressed',String(category===key));
+      b.append(make('span','ency-category-name',label),make('span','ency-category-count',ready?count+' '+(count===1?'entry':'entries'):'Browse'));
+      categoryBox.append(b);
+    }
+  }
+  function cover(record,cls){
+    const url=resolveUrl(record.value.image,record);if(!url)return null;
+    const img=make('img',cls);img.src=url;img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.remove(),{once:true});return img;
+  }
+  function meta(r){
+    const v=r.value,d=v.data;
+    const span=v.year?(v.end&&v.end!==v.year?v.year+'–'+v.end:String(v.year)):'';
+    return [categories[r.kind],span,str(d.category),v.status].filter(Boolean).join(' · ');
+  }
+  function render(){
+    if(selected)return;
+    $('encyResultsTitle').textContent=category?(categories[category]||'All entries'):'Explore the archive';
+    if(!ready){results.replaceChildren();message.textContent=loading?'Connecting to GitHub…':error||'Open the archive to load saved lore.';more.hidden=true;random.hidden=true;return}
+    updateYears();
+    if(!category&&!search.value.trim()&&!year.value){
+      results.replaceChildren();matched=[];more.hidden=true;random.hidden=true;
+      message.textContent=error||(!entries.length?'No lore has been saved yet. Create your first entry in Pages CMS, save it to main, then tap Refresh.':'Choose a collection or search across the archive. Your lore is loaded only when you browse it.');
+      return;
+    }
+    const pool=baseEntries(),pending=pool.filter(r=>!r.value&&!r.failed).length,fail=pool.filter(r=>r.failed).length;
+    matched=pool.filter(eligible).sort((a,b)=>{
+      if(sort.value==='title')return a.value.title.localeCompare(b.value.title);
+      const ay=a.value.year??(sort.value==='oldest'?Infinity:-Infinity),by=b.value.year??(sort.value==='oldest'?Infinity:-Infinity);
+      return (sort.value==='oldest'?ay-by:by-ay)||a.value.title.localeCompare(b.value.title);
+    });
+    const frag=document.createDocumentFragment();
+    for(const record of matched.slice(0,limit)){
+      const v=record.value,b=button('',()=>openEntry(record),'ency-card'),img=cover(record);
+      if(img)b.append(img);
+      const info=make('span','ency-card-info');
+      info.append(make('span','ency-meta',meta(record)),make('span','ency-card-title',v.title));
+      const preview=v.summary||v.body.replace(/[#*_`]/g,'').trim();
+      if(preview)info.append(make('span','ency-excerpt',preview.slice(0,260)));
+      b.append(info);frag.append(b);
+    }
+    results.replaceChildren(frag);
+    more.hidden=matched.length<=limit;random.hidden=matched.length===0;
+    const parts=[matched.length+' '+(matched.length===1?'match':'matches')+(pending?' so far':'')];
+    if(pending)parts.push('Loading '+pending+' remaining…');
+    if(fail)parts.push(fail+' could not be read; Refresh to retry');
+    if(!matched.length&&!pending&&!fail)parts.push(pool.length?'Try different filters or show all canon statuses.':'This collection is empty.');
+    if(error)parts.push(error);
+    message.textContent=parts.join(' · ');
+  }
+  async function hydrate(){
+    const token=++run;render();
+    if(!ready||(!category&&!search.value.trim()&&!year.value))return;
+    const pool=baseEntries();
+    for(let i=0;i<pool.length;i+=6){
+      if(token!==run)return;
+      await Promise.all(pool.slice(i,i+6).map(read));
+      if(token!==run)return;
+      render();
+    }
+  }
+  function choose(key){
+    category=category===key?'':key;
+    if(!category){search.value='';year.value=''}
+    limit=PAGE;renderCategories();void hydrate();
+  }
+  async function loadIndex(force=false){
+    if(loading||ready&&!force)return;
+    loading=true;refresh.disabled=true;error='';render();
+    try{
+      const branch=await (await get(api+'/branches/main')).json();
+      const sha=branch.commit?.sha,tree=branch.commit?.commit?.tree?.sha;
+      if(!/^[a-f0-9]{40}$/.test(sha||'')||!/^[a-f0-9]{40}$/.test(tree||''))throw Error('Unexpected GitHub branch response.');
+      const list=await (await get(api+'/git/trees/'+tree+'?recursive=1')).json();
+      if(list.truncated||!Array.isArray(list.tree))throw Error('The repository index was incomplete.');
+      const prior=new Map(entries.map(r=>[r.path,r]));
+      entries=list.tree.filter(r=>r.type==='blob'&&/^lore\/(?:seasons|players|franchises|moments|stories|history)\/.+\.md$/i.test(r.path))
+        .map(r=>{
+          const old=prior.get(r.path);
+          if(old?.sha===r.sha&&old.value)return {...old,rev:sha};
+          return {path:r.path,kind:r.path.split('/')[1],sha:r.sha,rev:sha,value:null,failed:false};
+        });
+      revision=sha;ready=true;
+      if(selected){selected=null;article.hidden=true;browse.hidden=false}
+      renderCategories();void hydrate();
+    }catch(e){error=e.message||'Could not load the repository. Refresh to try again.';console.warn('Encyclopedia index:',e)}
+    finally{loading=false;refresh.disabled=false;render()}
+  }
+  function rich(value,record){
+    const box=make('div','ency-rich');
+    const fragment=window.DOMPurify.sanitize(window.marked.parse(str(value),{async:false}),{
+      RETURN_DOM_FRAGMENT:true,
+      ALLOWED_TAGS:['p','br','strong','b','em','i','s','del','h1','h2','h3','h4','h5','h6','ul','ol','li','blockquote','pre','code','hr','a','img','table','thead','tbody','tr','th','td'],
+      ALLOWED_ATTR:['href','src','alt','title','colspan','rowspan']
+    });
+    for(const img of fragment.querySelectorAll('img')){
+      const url=resolveUrl(img.getAttribute('src'),record);
+      if(!url){img.remove();continue}
+      img.src=url;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+    }
+    for(const link of fragment.querySelectorAll('a')){
+      const url=resolveUrl(link.getAttribute('href'),record);
+      if(!url){link.removeAttribute('href');continue}
+      const target=entries.find(r=>pathUrl(r.path,record.rev)===url);
+      link.href=url;link.rel='noopener noreferrer';link.target='_blank';
+      if(target)link.addEventListener('click',async e=>{e.preventDefault();await read(target);if(target.value)openEntry(target);else window.open(url,'_blank','noopener,noreferrer')});
+    }
+    box.append(fragment);return box;
+  }
+  function back(){
+    selected=null;article.hidden=true;browse.hidden=false;render();$('encyResultsTitle').scrollIntoView({block:'nearest'});
+  }
+  function openEntry(record){
+    if(!record.value)return;
+    selected=record;browse.hidden=true;article.hidden=false;
+    const v=record.value,d=v.data;
+    article.replaceChildren(button('← Back to archive',back),make('p','ency-meta',meta(record)),make('h3','ency-article-title',v.title));
+    const info=[str(d.nickname)&&'Nickname: '+str(d.nickname),str(d.pid)&&'ZenGM player ID: '+str(d.pid),Array.isArray(d.players)&&d.players.length?'Player IDs: '+d.players.map(str).filter(Boolean).join(', '):'',Array.isArray(d.teams)&&d.teams.length?'Teams: '+d.teams.map(str).filter(Boolean).join(', '):''].filter(Boolean);
+    if(info.length)article.append(make('p','ency-meta',info.join(' · ')));
+    const img=cover(record,'ency-article-cover');if(img)article.append(img);
+    if(v.summary)article.append(make('p','ency-article-summary',v.summary));
+    let first=true;
+    for(const [key,label] of fields[record.kind]||[['body','Article']]){
+      const value=key==='body'?v.body:str(d[key]);
+      if(!value.trim())continue;
+      const section=make('details','ency-article-section');
+      section.open=first;first=false;section.append(make('summary','',label),rich(value,record));article.append(section);
+    }
+    if(first&&!v.summary)article.append(make('p','ency-message','No article text yet. Add it in Pages CMS.'));
+    if(v.year){
+      const related=make('div','ency-related');
+      related.append(button('Explore '+v.year,()=>{
+        selected=null;article.hidden=true;browse.hidden=false;category='all';search.value='';year.replaceChildren(new Option('Any year',''),new Option(String(v.year),String(v.year)));year.value=String(v.year);limit=PAGE;renderCategories();void hydrate();
+      }));
+      article.append(related);
+    }
+    article.scrollIntoView({block:'start'});
+    article.querySelector('button')?.focus({preventScroll:true});
+  }
+  function changeSearch(){
+    clearTimeout(timer);limit=PAGE;
+    if(!category&&search.value.trim()){category='all';renderCategories()}
+    timer=setTimeout(()=>void hydrate(),180);
+  }
+  search.addEventListener('input',changeSearch);
+  year.addEventListener('change',()=>{limit=PAGE;void hydrate()});
+  status.addEventListener('change',()=>{limit=PAGE;render()});
+  sort.addEventListener('change',()=>{limit=PAGE;render()});
+  refresh.addEventListener('click',()=>void loadIndex(true));
+  more.addEventListener('click',()=>{limit+=PAGE;render()});
+  random.addEventListener('click',()=>{if(matched.length)openEntry(matched[Math.floor(Math.random()*matched.length)])});
+  window.addEventListener('dbl:tab-change',e=>{if(e.detail?.panelId==='encyclopediaPanel')void loadIndex()});
+  renderCategories();
+  if(!panel.hidden)void loadIndex();
+})();
