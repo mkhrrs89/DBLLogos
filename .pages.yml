@@ -8,7 +8,7 @@ content:
     label: Seasons
     type: collection
     path: lore/seasons
-    filename: "{year}.md"
+    filename: "{fields.year}.md"
     fields:
       - { name: title, label: Season Title, type: string, required: true }
       - { name: year, label: Year, type: number, required: true }
