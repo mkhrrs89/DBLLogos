@@ -1,0 +1,53 @@
+/* CMS-backed historical archive. All rules are scoped to its own panel. */
+.dbl-encyclopedia { min-width: 0; padding: clamp(12px, 2.4vw, 28px); }
+.dbl-encyclopedia [hidden] { display: none !important; }
+.dbl-encyclopedia .ency-hero { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; flex-wrap:wrap; border-bottom:1px solid var(--line); padding:8px 0 20px; margin-bottom:20px; }
+.dbl-encyclopedia .ency-hero h2 { font-size:clamp(1.8rem,4vw,3rem); letter-spacing:-.04em; }
+.dbl-encyclopedia .ency-hero p:not(.eyebrow) { color:var(--muted); margin:9px 0 0; }
+.dbl-encyclopedia .ency-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.dbl-encyclopedia .ency-button { display:inline-flex; justify-content:center; align-items:center; padding:10px 15px; border:1px solid var(--line-strong); background:var(--panel-2); color:var(--text); border-radius:var(--radius-sm); text-decoration:none; font:inherit; font-size:.87rem; font-weight:700; cursor:pointer; min-height:42px; }
+.dbl-encyclopedia .ency-button:hover,.dbl-encyclopedia .ency-category:hover,.dbl-encyclopedia .ency-card:hover { border-color:var(--accent); }
+.dbl-encyclopedia :is(button,a,input,select,summary):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.dbl-encyclopedia .ency-button:disabled { opacity:.5; cursor:wait; }
+.dbl-encyclopedia .ency-controls { display:grid; grid-template-columns:minmax(210px,2fr) repeat(3,minmax(120px,1fr)); gap:10px; }
+.dbl-encyclopedia .ency-controls label { display:grid; gap:6px; color:var(--muted); font-size:.75rem; font-weight:650; min-width:0; }
+.dbl-encyclopedia .ency-controls :is(input,select) { width:100%; min-width:0; min-height:44px; padding:9px; border:1px solid var(--line-strong); border-radius:var(--radius-sm); color:var(--text); background:var(--panel-2); font-size:16px; }
+.dbl-encyclopedia .ency-categories { display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr)); gap:9px; margin:20px 0 25px; }
+.dbl-encyclopedia .ency-category { text-align:left; display:grid; align-content:start; gap:6px; min-width:0; min-height:90px; padding:13px; border:1px solid var(--line-strong); border-radius:var(--radius-md); background:var(--panel-2); color:var(--text); cursor:pointer; }
+.dbl-encyclopedia .ency-category[aria-pressed=true] { border-color:var(--accent); background:rgba(var(--accent-rgb),.12); }
+.dbl-encyclopedia .ency-category-name { font-weight:750; line-height:1.3; overflow-wrap:anywhere; }
+.dbl-encyclopedia .ency-category-count,.dbl-encyclopedia .ency-meta { color:var(--muted); font-size:.78rem; }
+.dbl-encyclopedia .ency-list-heading { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+.dbl-encyclopedia .ency-list-heading h3 { margin:0; font-size:1.15rem; }
+.dbl-encyclopedia .ency-message { color:var(--muted); font-size:.86rem; margin:10px 0; min-height:1.3em; overflow-wrap:anywhere; }
+.dbl-encyclopedia .ency-results { display:grid; grid-template-columns:repeat(auto-fill,minmax(235px,1fr)); gap:14px; }
+.dbl-encyclopedia .ency-card { display:flex; flex-direction:column; align-items:stretch; min-width:0; border:1px solid var(--line); border-radius:var(--radius-md); background:var(--panel-2); color:var(--text); text-align:left; padding:0; overflow:hidden; cursor:pointer; }
+.dbl-encyclopedia .ency-card img { width:100%; height:155px; object-fit:contain; background:rgba(0,0,0,.2); }
+.dbl-encyclopedia .ency-card-info { padding:15px; display:grid; gap:8px; }
+.dbl-encyclopedia .ency-card-title { font-size:1.05rem; font-weight:800; overflow-wrap:anywhere; }
+.dbl-encyclopedia .ency-excerpt { color:var(--muted); font-size:.87rem; line-height:1.45; overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.dbl-encyclopedia .ency-more { display:flex; margin:20px auto 0; }
+.dbl-encyclopedia .ency-article { max-width:900px; margin:0 auto; overflow-wrap:anywhere; }
+.dbl-encyclopedia .ency-article-title { font-size:clamp(1.6rem,4vw,2.6rem); margin:12px 0; line-height:1.12; }
+.dbl-encyclopedia .ency-article-cover { display:block; max-width:100%; max-height:440px; width:auto; margin:18px auto; border-radius:var(--radius-md); object-fit:contain; }
+.dbl-encyclopedia .ency-article-summary { font-size:1.1rem; color:var(--muted); line-height:1.55; margin:16px 0 22px; white-space:pre-wrap; }
+.dbl-encyclopedia .ency-article-section { border:1px solid var(--line); border-radius:var(--radius-md); background:var(--panel-2); margin:12px 0; overflow:hidden; }
+.dbl-encyclopedia .ency-article-section summary { cursor:pointer; padding:15px; font-weight:800; }
+.dbl-encyclopedia .ency-rich { padding:0 15px 15px; line-height:1.65; }
+.dbl-encyclopedia .ency-rich p { margin:.7em 0; }
+.dbl-encyclopedia .ency-rich :is(h1,h2,h3,h4) { margin:1em 0 .4em; font-size:1.15em; }
+.dbl-encyclopedia .ency-rich img { display:block; max-width:100%; max-height:450px; object-fit:contain; margin:12px auto; }
+.dbl-encyclopedia .ency-rich :is(pre,table) { max-width:100%; overflow:auto; display:block; }
+.dbl-encyclopedia .ency-rich :is(td,th) { padding:6px 9px; border:1px solid var(--line); }
+.dbl-encyclopedia .ency-rich a { color:var(--accent); }
+.dbl-encyclopedia .ency-rich blockquote { margin-left:0; padding-left:12px; border-left:3px solid var(--accent); color:var(--muted); }
+.dbl-encyclopedia .ency-related { display:flex; flex-wrap:wrap; gap:8px; margin:18px 0; }
+@media(max-width:700px) {
+  .dbl-encyclopedia .ency-controls { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dbl-encyclopedia .ency-search-label { grid-column:1/-1; }
+  .dbl-encyclopedia .ency-categories { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .dbl-encyclopedia .ency-results { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .dbl-encyclopedia .ency-card img { height:120px; }
+  .dbl-encyclopedia .ency-card-info { padding:11px; }
+}
+@media(max-width:390px) { .dbl-encyclopedia .ency-results { grid-template-columns:1fr; } }

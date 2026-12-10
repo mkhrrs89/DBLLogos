@@ -10,6 +10,7 @@
     cardsTabBtn: 'cardsPanel',
     barChartRaceTabBtn: 'barChartRacePanel',
     storylinesTabBtn: 'storylinesPanel',
+    encyclopediaTabBtn: 'encyclopediaPanel',
     logosTabBtn: 'logosPanel',
     logosByYearTabBtn: 'logosByYearPanel',
     logosByTeamTabBtn: 'logosByTeamPanel',
@@ -173,9 +174,9 @@
     });
 
     panel.hidden = false;
-    // Home is intentionally blank. Keep the shared league-upload controls on
-    // every other view, without clearing the current league or saved settings.
-    if (controlsPanel) controlsPanel.hidden = panelId === 'homePanel';
+    // The encyclopedia is independent of the uploaded league. Keep the shared
+    // league-upload controls on the other views without clearing their data.
+    if (controlsPanel) controlsPanel.hidden = panelId === 'homePanel' || panelId === 'encyclopediaPanel';
     activeTabId = button.id || null;
     syncActiveGroup(button);
 
