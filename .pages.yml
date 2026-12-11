@@ -24,6 +24,64 @@ content:
         options:
           values: [Canon, Draft, Needs Review, Retconned]
       - { name: body, label: Additional Lore, type: rich-text }
+      - name: gallery
+        label: Photo archive and section illustrations
+        type: object
+        description: Add photos with optional captions. Set Section to the exact heading of a subsection to show the image there as well.
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{caption}"
+        fields:
+          - { name: image, label: Image, type: image, required: true }
+          - { name: caption, label: Caption, type: string }
+          - { name: section, label: Section heading (optional), type: string }
+      - name: related
+        label: Related pages
+        type: object
+        fields:
+          - name: seasons
+            label: Seasons
+            type: reference
+            options:
+              collection: seasons
+              multiple: true
+              label: "{fields.title}"
+          - name: players
+            label: Players
+            type: reference
+            options:
+              collection: players
+              multiple: true
+              label: "{fields.title}"
+          - name: franchises
+            label: Franchises
+            type: reference
+            options:
+              collection: franchises
+              multiple: true
+              label: "{fields.title}"
+          - name: moments
+            label: Historic Moments
+            type: reference
+            options:
+              collection: moments
+              multiple: true
+              label: "{fields.title}"
+          - name: stories
+            label: Stories
+            type: reference
+            options:
+              collection: stories
+              multiple: true
+              label: "{fields.title}"
+          - name: history
+            label: League History
+            type: reference
+            options:
+              collection: history
+              multiple: true
+              label: "{fields.title}"
 
   - name: players
     label: Players
@@ -40,6 +98,64 @@ content:
       - { name: career, label: Career Narrative, type: rich-text }
       - { name: legacy, label: Legacy, type: rich-text }
       - { name: body, label: Additional Lore, type: rich-text }
+      - name: gallery
+        label: Photo archive and section illustrations
+        type: object
+        description: Add photos with optional captions. Set Section to the exact heading of a subsection to show the image there as well.
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{caption}"
+        fields:
+          - { name: image, label: Image, type: image, required: true }
+          - { name: caption, label: Caption, type: string }
+          - { name: section, label: Section heading (optional), type: string }
+      - name: related
+        label: Related pages
+        type: object
+        fields:
+          - name: seasons
+            label: Seasons
+            type: reference
+            options:
+              collection: seasons
+              multiple: true
+              label: "{fields.title}"
+          - name: players
+            label: Players
+            type: reference
+            options:
+              collection: players
+              multiple: true
+              label: "{fields.title}"
+          - name: franchises
+            label: Franchises
+            type: reference
+            options:
+              collection: franchises
+              multiple: true
+              label: "{fields.title}"
+          - name: moments
+            label: Historic Moments
+            type: reference
+            options:
+              collection: moments
+              multiple: true
+              label: "{fields.title}"
+          - name: stories
+            label: Stories
+            type: reference
+            options:
+              collection: stories
+              multiple: true
+              label: "{fields.title}"
+          - name: history
+            label: League History
+            type: reference
+            options:
+              collection: history
+              multiple: true
+              label: "{fields.title}"
 
   - name: franchises
     label: Franchises
@@ -55,6 +171,64 @@ content:
       - { name: rivalries, label: Rivalries, type: rich-text }
       - { name: traditions, label: Traditions and Culture, type: rich-text }
       - { name: body, label: Additional Lore, type: rich-text }
+      - name: gallery
+        label: Photo archive and section illustrations
+        type: object
+        description: Add photos with optional captions. Set Section to the exact heading of a subsection to show the image there as well.
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{caption}"
+        fields:
+          - { name: image, label: Image, type: image, required: true }
+          - { name: caption, label: Caption, type: string }
+          - { name: section, label: Section heading (optional), type: string }
+      - name: related
+        label: Related pages
+        type: object
+        fields:
+          - name: seasons
+            label: Seasons
+            type: reference
+            options:
+              collection: seasons
+              multiple: true
+              label: "{fields.title}"
+          - name: players
+            label: Players
+            type: reference
+            options:
+              collection: players
+              multiple: true
+              label: "{fields.title}"
+          - name: franchises
+            label: Franchises
+            type: reference
+            options:
+              collection: franchises
+              multiple: true
+              label: "{fields.title}"
+          - name: moments
+            label: Historic Moments
+            type: reference
+            options:
+              collection: moments
+              multiple: true
+              label: "{fields.title}"
+          - name: stories
+            label: Stories
+            type: reference
+            options:
+              collection: stories
+              multiple: true
+              label: "{fields.title}"
+          - name: history
+            label: League History
+            type: reference
+            options:
+              collection: history
+              multiple: true
+              label: "{fields.title}"
 
   - name: moments
     label: Historic Moments
@@ -75,6 +249,64 @@ content:
       - { name: teams, label: Associated Teams, type: string, list: true }
       - { name: summary, label: Short Summary, type: text }
       - { name: body, label: Full Story, type: rich-text }
+      - name: gallery
+        label: Photo archive and section illustrations
+        type: object
+        description: Add photos with optional captions. Set Section to the exact heading of a subsection to show the image there as well.
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{caption}"
+        fields:
+          - { name: image, label: Image, type: image, required: true }
+          - { name: caption, label: Caption, type: string }
+          - { name: section, label: Section heading (optional), type: string }
+      - name: related
+        label: Related pages
+        type: object
+        fields:
+          - name: seasons
+            label: Seasons
+            type: reference
+            options:
+              collection: seasons
+              multiple: true
+              label: "{fields.title}"
+          - name: players
+            label: Players
+            type: reference
+            options:
+              collection: players
+              multiple: true
+              label: "{fields.title}"
+          - name: franchises
+            label: Franchises
+            type: reference
+            options:
+              collection: franchises
+              multiple: true
+              label: "{fields.title}"
+          - name: moments
+            label: Historic Moments
+            type: reference
+            options:
+              collection: moments
+              multiple: true
+              label: "{fields.title}"
+          - name: stories
+            label: Stories
+            type: reference
+            options:
+              collection: stories
+              multiple: true
+              label: "{fields.title}"
+          - name: history
+            label: League History
+            type: reference
+            options:
+              collection: history
+              multiple: true
+              label: "{fields.title}"
 
   - name: stories
     label: Stories
@@ -98,6 +330,64 @@ content:
         options:
           values: [Canon, Draft, Needs Review, Retconned]
       - { name: body, label: Full Story, type: rich-text }
+      - name: gallery
+        label: Photo archive and section illustrations
+        type: object
+        description: Add photos with optional captions. Set Section to the exact heading of a subsection to show the image there as well.
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{caption}"
+        fields:
+          - { name: image, label: Image, type: image, required: true }
+          - { name: caption, label: Caption, type: string }
+          - { name: section, label: Section heading (optional), type: string }
+      - name: related
+        label: Related pages
+        type: object
+        fields:
+          - name: seasons
+            label: Seasons
+            type: reference
+            options:
+              collection: seasons
+              multiple: true
+              label: "{fields.title}"
+          - name: players
+            label: Players
+            type: reference
+            options:
+              collection: players
+              multiple: true
+              label: "{fields.title}"
+          - name: franchises
+            label: Franchises
+            type: reference
+            options:
+              collection: franchises
+              multiple: true
+              label: "{fields.title}"
+          - name: moments
+            label: Historic Moments
+            type: reference
+            options:
+              collection: moments
+              multiple: true
+              label: "{fields.title}"
+          - name: stories
+            label: Stories
+            type: reference
+            options:
+              collection: stories
+              multiple: true
+              label: "{fields.title}"
+          - name: history
+            label: League History
+            type: reference
+            options:
+              collection: history
+              multiple: true
+              label: "{fields.title}"
 
   - name: history
     label: League History
@@ -116,3 +406,62 @@ content:
           values: [Era, Expansion, Rule Change, Organization, Culture, Other]
       - { name: summary, label: Summary, type: text }
       - { name: body, label: Full History, type: rich-text }
+      - name: gallery
+        label: Photo archive and section illustrations
+        type: object
+        description: Add photos with optional captions. Set Section to the exact heading of a subsection to show the image there as well.
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{caption}"
+        fields:
+          - { name: image, label: Image, type: image, required: true }
+          - { name: caption, label: Caption, type: string }
+          - { name: section, label: Section heading (optional), type: string }
+      - name: related
+        label: Related pages
+        type: object
+        fields:
+          - name: seasons
+            label: Seasons
+            type: reference
+            options:
+              collection: seasons
+              multiple: true
+              label: "{fields.title}"
+          - name: players
+            label: Players
+            type: reference
+            options:
+              collection: players
+              multiple: true
+              label: "{fields.title}"
+          - name: franchises
+            label: Franchises
+            type: reference
+            options:
+              collection: franchises
+              multiple: true
+              label: "{fields.title}"
+          - name: moments
+            label: Historic Moments
+            type: reference
+            options:
+              collection: moments
+              multiple: true
+              label: "{fields.title}"
+          - name: stories
+            label: Stories
+            type: reference
+            options:
+              collection: stories
+              multiple: true
+              label: "{fields.title}"
+          - name: history
+            label: League History
+            type: reference
+            options:
+              collection: history
+              multiple: true
+              label: "{fields.title}"
+
