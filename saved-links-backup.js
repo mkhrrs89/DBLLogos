@@ -6,6 +6,10 @@
     headshotBackgroundStatuses: 'dbl-logo-headshot-background-statuses:v1',
   };
   const FORMAT = 'dbl-saved-links';
+  const FULL_FORMAT = 'dbl-full-backup';
+  const MAX_BYTES = 64 * 1024 * 1024;
+  const cards = window.DBLCardEngine;
+  let importing = false;
   const market = window.DBLCardMarket;
   const NOTES_KEY = 'dbl-home-notes:v1';
   const STORYLINES_KEY = 'dbl-storylines:v1';
@@ -19,6 +23,7 @@
   const exportButton = document.getElementById('exportSavedLinksBtn');
   const headerExportButton = document.getElementById('headerExportSavedLinksBtn');
   const headerStatus = document.getElementById('headerExportSavedLinksStatus');
+  const headerImportButton = document.getElementById('headerImportBackupBtn');
   const importButton = document.getElementById('importSavedLinksBtn');
   const fileInput = document.getElementById('savedLinksImportFile');
   const status = document.getElementById('savedLinksStatus');
@@ -57,14 +62,7 @@
     }
   }
 
-  function exportSavedLinks(event) {
-    const fromHeader = event.currentTarget === headerExportButton;
-    const exportReport = message => {
-      report(message);
-      if (fromHeader && headerStatus) headerStatus.textContent = message;
-    };
-    if (fromHeader && headerStatus) headerStatus.textContent = '';
-    try {
+  function settingsSnapshot() {
       // Flush unsaved typing before taking the backup snapshot; abort rather
       // than silently exporting an older copy of the notes.
       if (window.DBLHomeNotes?.save && !window.DBLHomeNotes.save())
@@ -79,24 +77,44 @@
       const shortcuts = window.DBLShortcuts?.exportSnapshot?.();
       if (!shortcuts)
         throw Error('Shortcuts are unavailable. Export cancelled to avoid an incomplete backup.');
-      const payload = { format: FORMAT, version: 6, exportedAt: new Date().toISOString(),
+      return { format: FORMAT, version: 6, exportedAt: new Date().toISOString(),
         links, notes, storylines, shortcuts,
         playerValueMultipliers:market.listPlayerMultipliers() };
-      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = 'dbl-saved-links-' + new Date().toISOString().replace(/:/g, '-').replace(/\..*$/, '') + '.json';
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      exportReport('Exported saved links, Home notes, Storylines, Shortcuts, and player card value multipliers.');
-    } catch (error) {
-      exportReport(error?.message || 'Export failed.');
-    }
   }
-  exportButton.addEventListener('click', exportSavedLinks);
-  headerExportButton?.addEventListener('click', exportSavedLinks);
+  function assertCardsReady(){
+    const s=cards?.status;
+    if(!s?.ready)throw Error('Your card collection is still restoring. Try again when it is ready.');
+    if(s.merging||s.deletingCards||s.trading)throw Error('A card collection update is in progress. Try again after it finishes.');
+  }
+  function exportFull(){
+    if(importing)throw Error('A backup import is in progress.');
+    assertCardsReady();
+    const settings=settingsSnapshot();
+    const collection=cards.exportCollection();
+    // Store the common multiplier data once, in settings.
+    delete collection.playerValueMultipliers;
+    return {format:FULL_FORMAT,version:1,exportedAt:new Date().toISOString(),collection,settings};
+  }
+  function download(){
+    const payload=exportFull();
+    const blob=new Blob([JSON.stringify(payload)],{type:'application/json'});
+    if(blob.size>MAX_BYTES)throw Error('The combined backup exceeds the 64 MB import limit. No incomplete backup was downloaded.');
+    const url=URL.createObjectURL(blob), anchor=document.createElement('a');
+    anchor.href=url;
+    anchor.download='DBL-Full-Backup-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
+    document.body.appendChild(anchor);anchor.click();anchor.remove();
+    window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+    return 'Full backup prepared: cards, saved links, notes, Storylines, Shortcuts and value multipliers.';
+  }
+  function exportSavedLinks(event){
+    const fromHeader=event.currentTarget===headerExportButton;
+    let message;
+    try{message=download();}catch(error){message='Export failed: '+(error?.message||'Unknown error');}
+    report(message);
+    if(fromHeader&&headerStatus)headerStatus.textContent=message;
+  }
+  exportButton.addEventListener('click',exportSavedLinks);
+  headerExportButton?.addEventListener('click',exportSavedLinks);
 
   // Existing entries win for one-value-per-key settings. Notes and story
   // text can coexist; retain both instead of silently replacing either.
@@ -140,14 +158,7 @@
     return {merged,conflicts};
   }
 
-  importButton.addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files?.[0];
-    fileInput.value = '';
-    if (!file) return;
-
-    try {
-      const data = JSON.parse(await file.text());
+  function planSettings(data) {
       if (data?.format !== FORMAT || !data.links || typeof data.links !== 'object' || Array.isArray(data.links)) {
         throw new Error('Select a DBL Saved Links backup file.');
       }
@@ -222,6 +233,10 @@
         incoming.shortcuts=window.DBLShortcuts.validateSnapshot(merged);
       }
 
+      return {incoming,hasMultipliers,newMultipliers,multiplierPreview,linkConflicts,multiplierConflicts,storyCopies};
+  }
+  function applySettings(plan){
+      const {incoming,hasMultipliers,newMultipliers,multiplierPreview,linkConflicts,multiplierConflicts,storyCopies}=plan;
       // An import changes only collections provided by the backup. Never
       // delete/reset the league file, or unrelated local app preferences.
       const previous = {};
@@ -268,14 +283,79 @@
           playerValueMultipliers: hasMultipliers,
         },
       }));
-      report('Merge complete: ' + Object.keys(incoming).join(', ') +
+      return 'Saved data merged: ' + Object.keys(incoming).join(', ') +
         (multiplierPreview ? (Object.keys(incoming).length ? '; ' : '') +
           'player value multipliers (' + multiplierPreview.added + ' added)' : '') +
         '. Existing entries preserved. ' +
         (linkConflicts+multiplierConflicts ? (linkConflicts+multiplierConflicts)+' conflicting link, rating or multiplier values kept local. ' : '') +
-        (storyCopies ? storyCopies+' conflicting storyline edits kept as separate entries.' : ''));
-    } catch (error) {
-      report('Import failed: ' + (error?.message || 'Invalid file.'));
-    }
+        (storyCopies ? storyCopies+' conflicting storyline edits kept as separate entries.' : '');
+  }
+  async function importFile(file){
+    if(importing)throw Error('A backup import is already running.');
+    if(!file||file.size>MAX_BYTES)throw Error('Select a JSON backup up to 64 MB.');
+    importing=true;
+    let cardsCommitted=false;
+    try{
+      const raw=typeof file.text==='function'?await file.text():await new Promise((resolve,reject)=>{
+        const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));
+        reader.onerror=()=>reject(reader.error||Error('Could not read backup.'));
+        reader.readAsText(file);
+      });
+      const data=JSON.parse(raw);
+      let collection=null,settings=null;
+      if(data?.format===FULL_FORMAT){
+        if(data.version!==1||data.collection?.format!=='dbl-collection-backup'||data.settings?.format!==FORMAT)
+          throw Error('Unsupported or incomplete full backup.');
+        collection=data.collection;settings=data.settings;
+        // Full backups use one local-wins multiplier policy. Reject a
+        // malformed duplicate multiplier field instead of silently ignoring it.
+        if(Object.hasOwn(collection,'playerValueMultipliers')){
+          market.validatePlayerMultipliers(collection.playerValueMultipliers);
+          if(JSON.stringify(market.validatePlayerMultipliers(collection.playerValueMultipliers))!==JSON.stringify(market.validatePlayerMultipliers(settings.playerValueMultipliers)))
+            throw Error('Conflicting multiplier lists in the backup.');
+          collection={...collection};delete collection.playerValueMultipliers;
+        }
+      }else if(data?.format==='dbl-collection-backup')collection=data;
+      else if(data?.format===FORMAT)settings=data;
+      else throw Error('Select a DBL full, collection or saved-links backup.');
+      if(collection)assertCardsReady();
+      // Validate both halves before making any imported changes.
+      const settingsPlan=settings?planSettings(settings):null;
+      const preview=collection?cards.previewCollectionMerge(collection):null;
+      if(preview&&!settings&&preview.unchanged)return 'Collection is already included. No changes made.';
+      if(preview){
+        const msg='Merge this backup into this device?\n\n'+
+          (preview.addedCards>=0?'+':'')+preview.addedCards+' net card copies, +'+preview.addedEditions+' unique editions, +'+preview.addedPacks+' packs.\n'+
+          (settings?'Saved links, notes and settings will also be merged. Existing local values win conflicts.':
+            'Existing matching player multipliers are replaced by the imported values; unrelated multipliers are preserved.')+
+          '\n\nExisting card ownership and trade history are reconciled by the original source-aware merge rules.';
+        if(!window.confirm(msg))return 'Import cancelled. No backup changes applied.';
+      }
+      let resultText='';
+      if(collection){
+        const result=await cards.mergeCollection(collection);
+        cardsCommitted=result.saved===true&&!preview.unchanged;
+        if(!result.saved||result.multiplierSaved===false)
+          throw Error(result.multiplierSaved===false?'Could not save player value multipliers. '+(result.multiplierError||''):'Could not save the merged collection.');
+        resultText='Cards merged: '+(result.addedCards>=0?'+':'')+result.addedCards+' net copies, +'+result.addedPacks+' packs; '+result.totalEditions+' unique editions.';
+      }
+      // LocalStorage and the card database are separate stores. Re-plan after
+      // the asynchronous card write to preserve any newly edited local values.
+      const savedText=settings?applySettings(collection?planSettings(settings):settingsPlan):'';
+      return [resultText,savedText].filter(Boolean).join(' ');
+    }catch(error){
+      throw Error((cardsCommitted?'Card changes were saved, but the remaining backup could not be applied. Retry the same file safely. ':'Import failed: ')+(error?.message||'Invalid file.'));
+    }finally{importing=false;}
+  }
+  let headerImport=false;
+  importButton.addEventListener('click',()=>{headerImport=false;fileInput.click();});
+  headerImportButton?.addEventListener('click',()=>{headerImport=true;fileInput.click();});
+  fileInput.addEventListener('change',async()=>{
+    const file=fileInput.files?.[0],fromHeader=headerImport;fileInput.value='';
+    if(!file)return;
+    const tell=message=>{report(message);if(fromHeader&&headerStatus)headerStatus.textContent=message;};
+    try{tell('Reading backup…');tell(await importFile(file));}
+    catch(error){tell(error.message||'Import failed.');}
   });
+  window.DBLFullBackup=Object.freeze({download,exportFull,importFile,get busy(){return importing;}});
 })();
