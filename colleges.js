@@ -80,6 +80,13 @@
   let loadedVersion = -1;
   let loadingVersion = -1;
 
+  window.addEventListener('dbl:saved-links-imported',event=>{
+    const extras=event.detail?.extras||[];
+    if(!extras.some(key=>['collegeLocations','collegeExclusions','hideAssignedColleges'].includes(key)))return;
+    assignments=loadAssignments();autoExclusions=loadAutoExclusions();hideAssigned=loadHideAssigned();
+    if(!panel.hidden&&colleges.length)render();
+  });
+
   tabBtn.addEventListener('click', () => {
     if (colleges.length && loadedVersion === fileVersion) {
       render();
