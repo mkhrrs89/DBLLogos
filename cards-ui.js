@@ -1400,11 +1400,10 @@
       const aura = make('span', 'dbl-cards-mythical-aura');
       aura.setAttribute('aria-hidden', 'true');
       front.appendChild(aura);
-      // Aurora's upper-right decoration is intentionally absent.
-      // Preserve all other card designs without revealing or changing them.
-      if (card.rarity !== 'mythic-aurora') {
-        const symbol = make('span', 'dbl-cards-mythical-symbol',
-          card.rarity === 'mythic-eclipse' ? '◉' : '✦');
+      // Eclipse and Aurora omit the upper-right decorative symbol.
+      // Preserve the peak OVR badge and all other card designs.
+      if (card.rarity !== 'mythic-aurora' && card.rarity !== 'mythic-eclipse') {
+        const symbol = make('span', 'dbl-cards-mythical-symbol', '✦');
         symbol.setAttribute('aria-hidden', 'true');
         front.appendChild(symbol);
       }
