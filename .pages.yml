@@ -85,6 +85,7 @@ content:
       - { name: title, label: Story Title, type: string, required: true }
       - { name: year, label: Year, type: number }
       - { name: image, label: Featured Image, type: image }
+      - { name: players, label: Associated Player IDs (optional), type: number, list: true }
       - name: category
         label: Category
         type: select
