@@ -389,16 +389,19 @@
     const close=button('Collapse all',()=>{for(const d of article.querySelectorAll('details'))d.open=false});
     tools.append(close);
     const header=make('header','ency-article-header');
-    header.append(make('p','ency-meta',meta(record)),make('h3','ency-article-title',v.title));
+    const heading=make('div','ency-article-heading');
+    heading.append(make('p','ency-meta',meta(record)),make('h3','ency-article-title',v.title));
+    header.append(heading);
+    const thumbnail=cover(record,'ency-header-photo');if(thumbnail)header.append(thumbnail);
     const info=[str(d.nickname)&&'Nickname: '+str(d.nickname),str(d.pid)&&'ZenGM player ID: '+str(d.pid),Array.isArray(d.players)&&d.players.length?'Player IDs: '+d.players.map(str).filter(Boolean).join(', '):'',Array.isArray(d.teams)&&d.teams.length?'Teams: '+d.teams.map(str).filter(Boolean).join(', '):''].filter(Boolean);
-    if(info.length)header.append(make('p','ency-meta',info.join(' · ')));
+    if(info.length)heading.append(make('p','ency-meta',info.join(' · ')));
     article.replaceChildren(tools,header);
     const grid=make('div','ency-article-grid');article.append(grid);
     const add=(label,content,wide=false)=>{
       const m=layout.details(label,'ency-module'+(wide?' ency-wide':''));
       m.body.append(content);grid.append(m.node);return m;
     };
-    if(v.summary)add('Season overview'.replace('Season',record.kind==='seasons'?'Season':'Article'),make('p','ency-article-summary',v.summary));
+    if(v.summary)add(record.kind==='seasons'?'Season overview':'Article overview',make('p','ency-article-summary',v.summary));
     const image=cover(record,'ency-article-cover'),photos=gallery(record);
     if(image||photos){
       const wrap=make('div','ency-visual-archive');if(image)wrap.append(image);if(photos)wrap.append(photos);add('Photo archive',wrap,true);

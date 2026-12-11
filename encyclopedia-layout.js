@@ -79,6 +79,24 @@
     }
     return root;
   }
+  function factTiles(list){
+    if(list.tagName!=='UL')return null;
+    const items=Array.from(list.children);
+    if(items.length<3||items.length>24||items.some(li=>li.tagName!=='LI'||li.querySelector('a,img,ul,ol,table,br,code')))return null;
+    const facts=items.map(li=>{
+      const t=li.textContent.trim(),i=t.indexOf(':');
+      if(i<2||i>75||i===t.length-1||t.length>240)return null;
+      return {label:t.slice(0,i).trim(),value:t.slice(i+1).trim()};
+    });
+    if(facts.some(v=>!v||!v.value))return null;
+    const grid=make('div','ency-facts-grid');
+    for(const f of facts){
+      const tile=make('div','ency-fact-tile');
+      tile.append(make('span','ency-fact-label',f.label),make('span','ency-fact-value',f.value));
+      grid.append(tile);
+    }
+    return grid;
+  }
   function organize(fragment,{lookup,imagesFor,fieldLabel}){
     const root=groupNodes(Array.from(fragment.childNodes));
     function renderGroup(group,level){
@@ -89,14 +107,16 @@
         if(item.title!==undefined){
           flush();const sub=details(item.title,'ency-subsection');
           sub.body.append(renderGroup(item,level+1));
-          const photos=imagesFor(item.title);if(photos)sub.body.append(photos);
+          const photos=imagesFor(item.title);if(photos){sub.body.classList.add('ency-has-illustration');sub.body.append(photos);}
           const candidate=item.title.match(/^(.+?)\s+[—–]\s+.+(?:Age\s+\d+|years? old)/i);
           if(candidate)sub.body.append(lookup(candidate[1],'players','Explore player →'));
+          if(/^(charter clubs|teams|franchises|participating clubs)$/i.test(group.title||'')&&!candidate)sub.body.append(lookup(item.title,'franchises','Explore franchise →'));
           if(item.items.some(i=>i.node?.tagName==='TABLE'))sub.node.classList.add('ency-table-section');
           grid.append(sub.node);
         }else{
           const n=item.node;
           if(n.tagName==='TABLE'){flush();grid.append(tableBlock(n,lookup));continue}
+          const facts=factTiles(n);if(facts){flush();grid.append(facts);continue}
           if(!run)run=make('div','ency-prose-block');
           run.append(n);
         }
@@ -104,7 +124,8 @@
       flush();return grid;
     }
     const out=renderGroup(root,0),photos=imagesFor(fieldLabel);
-    if(photos)out.append(photos);return out;
+    if(!photos)return out;
+    const split=make('div','ency-has-illustration');split.append(out,photos);return split;
   }
-  window.DBLEncyclopediaLayout=Object.freeze({details,organize,chartModel,number,normalize,groupNodes});
+  window.DBLEncyclopediaLayout=Object.freeze({details,organize,chartModel,number,normalize,groupNodes,factTiles});
 })();
