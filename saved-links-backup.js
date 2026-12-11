@@ -15,6 +15,76 @@
   const STORYLINES_KEY = 'dbl-storylines:v1';
   const SHORTCUTS_KEY = 'dbl-shortcuts:v1';
   const NOTES_MAX_LENGTH = 120000;
+  // Other user-maintained data, rather than rebuildable league/stat caches.
+  const EXTRA_KEYS = Object.freeze({
+    collegeLocations:'zengm-companion-college-locations:v1',
+    collegeExclusions:'zengm-companion-college-auto-exclusions:v1',
+    hiddenLogos:'dbl-logo-logos-by-team-hidden:v1',
+    theme:'zengm-companion-theme:v1',
+    hideAssignedColleges:'zengm-companion-colleges-hide-assigned:v1'
+  });
+  const own=(obj,key)=>Object.hasOwn(obj,key);
+  const validObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const validString=v=>typeof v==='string'&&v.length>0&&v.length<=5000;
+  function stringList(value){
+    if(!Array.isArray(value)||value.length>50000||value.some(v=>!validString(v)))throw Error('Invalid saved preference list.');
+    return [...new Set(value)];
+  }
+  function cleanExtra(name,value){
+    if(name==='theme'){
+      if(!['orange','newspaper','dark-newspaper'].includes(value))throw Error('Invalid theme.');
+      return value;
+    }
+    if(name==='hideAssignedColleges'){
+      if(typeof value!=='boolean')throw Error('Invalid college filter.');
+      return value;
+    }
+    if(name==='collegeExclusions')return stringList(value);
+    if(!validObject(value)||Object.keys(value).length>50000)throw Error('Invalid '+name+'.');
+    return Object.fromEntries(Object.entries(value).map(([key,v])=>{
+      if(!validString(key)||['__proto__','constructor','prototype'].includes(key))throw Error('Invalid saved preference key.');
+      if(name==='collegeLocations'&&!validString(v))throw Error('Invalid college location.');
+      return [key,name==='hiddenLogos'?stringList(v):v];
+    }));
+  }
+  function readExtra(name){
+    const raw=localStorage.getItem(EXTRA_KEYS[name]);
+    if(raw===null)return undefined;
+    return cleanExtra(name,name==='theme'?raw:JSON.parse(raw));
+  }
+  function extraSnapshot(){
+    const result={};
+    for(const name of Object.keys(EXTRA_KEYS)){
+      const value=readExtra(name);
+      if(value!==undefined)result[name]=value;
+    }
+    return result;
+  }
+  function planExtras(data){
+    if(!validObject(data))throw Error('Invalid additional saved data.');
+    const result={};
+    const incomingLocations=own(data,'collegeLocations')?cleanExtra('collegeLocations',data.collegeLocations):{};
+    const incomingExclusions=own(data,'collegeExclusions')?cleanExtra('collegeExclusions',data.collegeExclusions):[];
+    const localLocations=readExtra('collegeLocations')||{};
+    const localExclusions=new Set(readExtra('collegeExclusions')||[]);
+    if(own(data,'collegeLocations')||own(data,'collegeExclusions')){
+      const locations=mergeMap(localLocations,incomingLocations,key=>localExclusions.has(key)).merged;
+      const exclusions=new Set([...localExclusions,...incomingExclusions]);
+      for(const key of Object.keys(locations))exclusions.delete(key);
+      result.collegeLocations=locations;
+      result.collegeExclusions=[...exclusions];
+    }
+    if(own(data,'hiddenLogos')){
+      const local=readExtra('hiddenLogos')||{};
+      const incoming=cleanExtra('hiddenLogos',data.hiddenLogos);
+      result.hiddenLogos=Object.fromEntries([...new Set([...Object.keys(local),...Object.keys(incoming)])].map(k=>[k,[...new Set([...(own(local,k)?local[k]:[]),...(own(incoming,k)?incoming[k]:[])])]]));
+    }
+    for(const key of ['theme','hideAssignedColleges'])if(own(data,key)){
+      const value=cleanExtra(key,data[key]);
+      result[key]=readExtra(key)??value;
+    }
+    return result;
+  }
   function validateStorylines(value) {
     if (!window.DBLStorylines?.validateSnapshot)
       throw new Error('Storylines could not be validated for the backup.');
@@ -79,7 +149,7 @@
         throw Error('Shortcuts are unavailable. Export cancelled to avoid an incomplete backup.');
       return { format: FORMAT, version: 6, exportedAt: new Date().toISOString(),
         links, notes, storylines, shortcuts,
-        playerValueMultipliers:market.listPlayerMultipliers() };
+        playerValueMultipliers:market.listPlayerMultipliers(), extras:extraSnapshot() };
   }
   function assertCardsReady(){
     const s=cards?.status;
@@ -193,7 +263,7 @@
       const newMultipliers = validMultipliers.filter(row=>!localMultipliers.has(row.pid));
       const multiplierConflicts = validMultipliers.filter(row=>localMultipliers.has(row.pid)&&localMultipliers.get(row.pid)!==row.multiplier).length;
       const multiplierPreview = hasMultipliers ? market.previewPlayerMultiplierMerge(newMultipliers) : null;
-      if (!Object.keys(incoming).length && !hasMultipliers)
+      if (!Object.keys(incoming).length && !hasMultipliers && !own(data,'extras'))
         throw new Error('The backup does not contain supported saved data.');
 
       // Flush pending note edits before reading local state. All merge
@@ -233,23 +303,27 @@
         incoming.shortcuts=window.DBLShortcuts.validateSnapshot(merged);
       }
 
-      return {incoming,hasMultipliers,newMultipliers,multiplierPreview,linkConflicts,multiplierConflicts,storyCopies};
+      const extras=own(data,'extras')?planExtras(data.extras):{};
+      return {incoming,extras,hasMultipliers,newMultipliers,multiplierPreview,linkConflicts,multiplierConflicts,storyCopies};
   }
   function applySettings(plan){
-      const {incoming,hasMultipliers,newMultipliers,multiplierPreview,linkConflicts,multiplierConflicts,storyCopies}=plan;
+      const {incoming,extras,hasMultipliers,newMultipliers,multiplierPreview,linkConflicts,multiplierConflicts,storyCopies}=plan;
       // An import changes only collections provided by the backup. Never
       // delete/reset the league file, or unrelated local app preferences.
-      const previous = {};
+      const previous = new Map();
       const updated = [];
+      function write(key,value){
+        previous.set(key,localStorage.getItem(key));
+        localStorage.setItem(key,value);updated.push(key);
+      }
       try {
         for (const [category, values] of Object.entries(incoming)) {
           const key = category === 'notes' ? NOTES_KEY :
             category === 'storylines' ? STORYLINES_KEY :
             category === 'shortcuts' ? SHORTCUTS_KEY : KEYS[category];
-          previous[category] = localStorage.getItem(key);
-          localStorage.setItem(key, category === 'notes' ? values : JSON.stringify(values));
-          updated.push(category);
+          write(key,category === 'notes' ? values : JSON.stringify(values));
         }
+        for(const [name,value] of Object.entries(extras))write(EXTRA_KEYS[name],name==='theme'?value:JSON.stringify(value));
         // Apply last, so a rejected multiplier write can roll back links,
         // notes and Storylines without changing any in-memory multiplier.
         if (hasMultipliers) {
@@ -258,13 +332,10 @@
             throw Error(merged.error || 'Could not save imported player value multipliers.');
         }
       } catch (error) {
-        for (const category of updated) {
+        for (const key of updated.reverse()) {
           try {
-            const key = category === 'notes' ? NOTES_KEY :
-            category === 'storylines' ? STORYLINES_KEY :
-            category === 'shortcuts' ? SHORTCUTS_KEY : KEYS[category];
-            if (previous[category] === null) localStorage.removeItem(key);
-            else localStorage.setItem(key, previous[category]);
+            if (previous.get(key) === null) localStorage.removeItem(key);
+            else localStorage.setItem(key, previous.get(key));
           } catch (ignored) {
             console.warn('Could not roll back a failed saved-links import.', ignored);
           }
@@ -281,9 +352,10 @@
           storylines: 'storylines' in incoming,
           shortcuts: 'shortcuts' in incoming,
           playerValueMultipliers: hasMultipliers,
+          extras:Object.keys(extras),
         },
       }));
-      return 'Saved data merged: ' + Object.keys(incoming).join(', ') +
+      return 'Saved data merged: ' + [...Object.keys(incoming),...Object.keys(extras)].join(', ') +
         (multiplierPreview ? (Object.keys(incoming).length ? '; ' : '') +
           'player value multipliers (' + multiplierPreview.added + ' added)' : '') +
         '. Existing entries preserved. ' +
@@ -307,6 +379,7 @@
         if(data.version!==1||data.collection?.format!=='dbl-collection-backup'||data.settings?.format!==FORMAT)
           throw Error('Unsupported or incomplete full backup.');
         collection=data.collection;settings=data.settings;
+        if(!['links','notes','storylines','shortcuts','playerValueMultipliers'].every(key=>own(settings,key)))throw Error('Full backup is missing saved data fields.');
         // Full backups use one local-wins multiplier policy. Reject a
         // malformed duplicate multiplier field instead of silently ignoring it.
         if(Object.hasOwn(collection,'playerValueMultipliers')){
