@@ -14,6 +14,8 @@
   const repo='mkhrrs89/DBLLogos',api='https://api.github.com/repos/'+repo;
   const PAGE=24;
   const portraits=window.DBLEncyclopediaPortraits;
+  const layout=window.DBLEncyclopediaLayout;
+  let historyStack=[];
   const hub=window.DBLLeagueFileHub, stream=window.DBLLeagueStream;
   let portraitFile=null, portraitIndex=null, portraitRun=0, portraitState='idle';
   let portraitMatches=new WeakMap();
@@ -169,8 +171,8 @@
     if(!host||selected!==record)return;
     const players=featuredPlayers(record);
     host.replaceChildren();
-    host.hidden=!players.length;
-    if(!players.length)return;
+    host.hidden=false;
+    if(!players.length){host.append(make('p','ency-portrait-note',portraitState==='loading'?'Looking up players…':'No matching portraits yet. Load a league file or add photos in Pages CMS.'));return;}
     host.append(make('h4','ency-portrait-heading','Players in this story'));
     const grid=make('div','ency-portrait-grid');
     for(const player of players){
@@ -186,7 +188,9 @@
         img.addEventListener('error',()=>{img.remove();placeholder.hidden=false;placeholder.textContent='Photo unavailable';},{once:true});
         frame.append(img);img.src=player.url;
       }
-      figure.append(frame,make('figcaption','ency-portrait-name',player.name));
+      const caption=make('figcaption','ency-portrait-name');
+      caption.append(lookupButton(player.name,'players'));
+      figure.append(frame,caption);
       grid.append(figure);
     }
     host.append(grid);
@@ -267,12 +271,12 @@
           return {path:r.path,kind:r.path.split('/')[1],sha:r.sha,rev:sha,value:null,failed:false};
         });
       revision=sha;ready=true;
-      if(selected){selected=null;article.hidden=true;browse.hidden=false}
+      if(selected){selected=null;historyStack=[];article.hidden=true;browse.hidden=false}
       renderCategories();void hydrate();
     }catch(e){error=e.message||'Could not load the repository. Refresh to try again.';console.warn('Encyclopedia index:',e)}
     finally{loading=false;refresh.disabled=false;render()}
   }
-  function rich(value,record){
+  function rich(value,record,fieldLabel){
     const box=make('div','ency-rich');
     const fragment=window.DOMPurify.sanitize(window.marked.parse(str(value),{async:false}),{
       RETURN_DOM_FRAGMENT:true,
@@ -289,42 +293,131 @@
       if(!url){link.removeAttribute('href');continue}
       const target=entries.find(r=>pathUrl(r.path,record.rev)===url);
       link.href=url;link.rel='noopener noreferrer';link.target='_blank';
-      if(target)link.addEventListener('click',async e=>{e.preventDefault();await read(target);if(target.value)openEntry(target);else window.open(url,'_blank','noopener,noreferrer')});
+      if(target)link.addEventListener('click',async e=>{e.preventDefault();await read(target);if(target.value)openLinked(target);else window.open(url,'_blank','noopener,noreferrer')});
     }
-    box.append(fragment);return box;
+    box.append(layout.organize(fragment,{lookup:lookupButton,imagesFor:title=>gallery(record,title),fieldLabel}));return box;
+  }
+
+  function openLinked(record){
+    if(!record.value||selected===record)return;
+    if(selected)historyStack.push(selected);
+    openEntry(record);
+  }
+  async function readBatch(records){
+    for(let i=0;i<records.length;i+=6)await Promise.all(records.slice(i,i+6).map(read));
+  }
+  function lookupButton(name,kind,label){
+    const b=button(label||name,async()=>{
+      const origin=selected;b.disabled=true;
+      try{
+        const pool=entries.filter(r=>r.kind===kind);
+        await readBatch(pool);
+        if(selected!==origin)return;
+        const norm=layout.normalize(name);
+        const exact=pool.filter(r=>r.value&&isCurrent(r.value)&&layout.normalize(r.value.title)===norm);
+        if(exact.length===1){openLinked(exact[0]);return}
+        // Never create invented pages. Search the archive if a biography or
+        // franchise entry has not yet been authored in Pages CMS.
+        selected=null;historyStack=[];article.hidden=true;browse.hidden=false;
+        category=pool.length?kind:'all';search.value=name;year.value='';limit=PAGE;renderCategories();void hydrate();
+        $('encyResultsTitle').scrollIntoView({block:'nearest'});
+      }finally{b.disabled=false}
+    },'ency-inline-link');
+    b.title='Open matching '+(kind==='players'?'player':'franchise')+' lore or search the archive';
+    return b;
+  }
+  function gallery(record,sectionTitle){
+    const images=Array.isArray(record.value.data.gallery)?record.value.data.gallery:[];
+    const filtered=sectionTitle?images.filter(p=>p&&layout.normalize(p.section)===layout.normalize(sectionTitle)):images;
+    const grid=make('div','ency-gallery-grid');
+    for(const item of filtered){
+      if(!item||typeof item!=='object')continue;
+      const url=resolveUrl(item.image,record);if(!url)continue;
+      const figure=make('figure','ency-gallery-item'),link=make('a','ency-gallery-link'),img=make('img','ency-gallery-photo');
+      link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+      img.src=url;img.alt=str(item.caption)||'Archive photograph';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+      img.addEventListener('error',()=>{img.remove();link.textContent='Image unavailable'},{once:true});
+      link.append(img);figure.append(link);
+      const caption=str(item.caption)||(!sectionTitle?str(item.section):'');
+      if(caption)figure.append(make('figcaption','ency-gallery-caption',caption));
+      grid.append(figure);
+    }
+    return grid.childElementCount?grid:null;
+  }
+  function relatedModule(record){
+    const module=layout.details('Related pages & further reading','ency-module ency-wide');
+    const body=module.body;let loaded=false;
+    module.node.addEventListener('toggle',async()=>{
+      if(!module.node.open||loaded)return;loaded=true;
+      body.replaceChildren(make('p','ency-message','Finding related entries…'));
+      const refs=record.value.data.related||{};
+      const paths=new Set(Object.values(refs).flat().filter(v=>typeof v==='string').map(p=>p.replace(/^\/+/,'')));
+      const explicit=entries.filter(r=>r!==record&&paths.has(r.path));
+      const year=record.value.year;
+      const potential=entries.filter(r=>r!==record&&(paths.has(r.path)||(year&&(r.kind!=='players'&&r.kind!=='franchises'))));
+      await readBatch(potential);
+      if(selected!==record||!module.node.isConnected)return;
+      body.replaceChildren();
+      const list=make('div','ency-related-grid');
+      const matching=potential.filter(r=>r.value&&isCurrent(r.value)&&(paths.has(r.path)||(year&&r.value.year&&r.value.year<=year&&(r.value.end||r.value.year)>=year)));
+      for(const r of matching){
+        const b=button('',()=>openLinked(r),'ency-related-card');
+        b.append(make('span','ency-meta',categories[r.kind]),make('span','ency-related-title',r.value.title));list.append(b);
+      }
+      if(matching.length)body.append(list);
+      else body.append(make('p','ency-message','No related canon entries have been created yet. Add them in Pages CMS and select them in Related pages.'));
+      const missing=[...paths].filter(p=>!explicit.some(r=>r.path===p));
+      if(missing.length)body.append(make('p','ency-message',missing.length+' linked page(s) are not currently in the archive.'));
+      if(year)body.append(button('Browse all lore from '+year,()=>{
+        selected=null;historyStack=[];article.hidden=true;browse.hidden=false;category='all';search.value='';
+        $('encyYear').replaceChildren(new Option('Any year',''),new Option(String(year),String(year)));$('encyYear').value=String(year);
+        limit=PAGE;renderCategories();void hydrate();
+      }));
+    });
+    return module.node;
   }
   function back(){
+    if(historyStack.length){openEntry(historyStack.pop());return;}
     selected=null;article.hidden=true;browse.hidden=false;render();$('encyResultsTitle').scrollIntoView({block:'nearest'});
   }
   function openEntry(record){
     if(!record.value)return;
     selected=record;browse.hidden=true;article.hidden=false;
     const v=record.value,d=v.data;
-    article.replaceChildren(button('← Back to archive',back),make('p','ency-meta',meta(record)),make('h3','ency-article-title',v.title));
+    const tools=make('div','ency-article-toolbar');
+    tools.append(button(historyStack.length?'← Previous article':'← Back to archive',back));
+    const close=button('Collapse all',()=>{for(const d of article.querySelectorAll('details'))d.open=false});
+    tools.append(close);
+    const header=make('header','ency-article-header');
+    const heading=make('div','ency-article-heading');
+    heading.append(make('p','ency-meta',meta(record)),make('h3','ency-article-title',v.title));
+    header.append(heading);
+    const thumbnail=cover(record,'ency-header-photo');if(thumbnail)header.append(thumbnail);
     const info=[str(d.nickname)&&'Nickname: '+str(d.nickname),str(d.pid)&&'ZenGM player ID: '+str(d.pid),Array.isArray(d.players)&&d.players.length?'Player IDs: '+d.players.map(str).filter(Boolean).join(', '):'',Array.isArray(d.teams)&&d.teams.length?'Teams: '+d.teams.map(str).filter(Boolean).join(', '):''].filter(Boolean);
-    if(info.length)article.append(make('p','ency-meta',info.join(' · ')));
-    const img=cover(record,'ency-article-cover');if(img)article.append(img);
-    if(v.summary)article.append(make('p','ency-article-summary',v.summary));
+    if(info.length)heading.append(make('p','ency-meta',info.join(' · ')));
+    article.replaceChildren(tools,header);
+    const grid=make('div','ency-article-grid');article.append(grid);
+    const add=(label,content,wide=false)=>{
+      const m=layout.details(label,'ency-module'+(wide?' ency-wide':''));
+      m.body.append(content);grid.append(m.node);return m;
+    };
+    if(v.summary)add(record.kind==='seasons'?'Season overview':'Article overview',make('p','ency-article-summary',v.summary));
+    const image=cover(record,'ency-article-cover'),photos=gallery(record);
+    if(image||photos){
+      const wrap=make('div','ency-visual-archive');if(image)wrap.append(image);if(photos)wrap.append(photos);add('Photo archive',wrap,true);
+    }
     if(narrativeKinds.has(record.kind)){
       const host=make('section','ency-story-portraits');
-      host.hidden=true;article.append(host);renderArticlePortraits(record);
-      void ensurePortraits();
+      add('Featured players',host);renderArticlePortraits(record);void ensurePortraits();
     }
-    let first=true;
+    let populated=0;
     for(const [key,label] of fields[record.kind]||[['body','Article']]){
       const value=key==='body'?v.body:str(d[key]);
-      if(!value.trim())continue;
-      const section=make('details','ency-article-section');
-      section.open=first;first=false;section.append(make('summary','',label),rich(value,record));article.append(section);
+      if(!value.trim())continue;populated++;
+      add(key==='body'&&record.kind==='seasons'?'Statistics, honors & additional lore':label,rich(value,record,label));
     }
-    if(first&&!v.summary)article.append(make('p','ency-message','No article text yet. Add it in Pages CMS.'));
-    if(v.year){
-      const related=make('div','ency-related');
-      related.append(button('Explore '+v.year,()=>{
-        selected=null;article.hidden=true;browse.hidden=false;category='all';search.value='';year.replaceChildren(new Option('Any year',''),new Option(String(v.year),String(v.year)));year.value=String(v.year);limit=PAGE;renderCategories();void hydrate();
-      }));
-      article.append(related);
-    }
+    if(!populated&&!v.summary)grid.append(make('p','ency-message','No article text yet. Add it in Pages CMS.'));
+    grid.append(relatedModule(record));
     article.scrollIntoView({block:'start'});
     article.querySelector('button')?.focus({preventScroll:true});
   }
