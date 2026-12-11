@@ -157,7 +157,8 @@
           <button id="addShortcutBtn" class="topbar-randomize dbl-add-shortcut" type="button"
             aria-pressed="false" title="Pin the current page to Shortcuts">☆ Add as shortcut</button>
           <button id="headerExportSavedLinksBtn" class="topbar-randomize" type="button"
-            title="Export saved links, notes and settings (not cards or league file)">Export backup</button>
+            title="Export cards and all saved app data (not the league file)">Export backup</button>
+          <button id="headerImportBackupBtn" class="topbar-randomize" type="button" title="Import and merge a full or older DBL backup">Import backup</button>
           <button id="randomizePageBtn" class="topbar-randomize" type="button"
             aria-label="Open a random page" title="Open a random page">⤨ Randomize</button>
         </div>
@@ -518,7 +519,7 @@
               <div class="dbl-cards-binder-actions">
                 <p id="cardsSaveStatus" class="dbl-cards-save-status" aria-live="polite">Restoring collection…</p>
                 <div class="dbl-cards-transfer-actions">
-                  <button id="cardsExportCollectionBtn" type="button" class="dbl-cards-transfer-button" disabled>Export Collection</button>
+                  <button id="cardsExportCollectionBtn" type="button" class="dbl-cards-transfer-button" disabled>Export backup</button>
                   <button id="cardsMergeCollectionBtn" type="button" class="dbl-cards-transfer-button" disabled>Import &amp; Merge</button>
                   <input id="cardsImportCollectionFile" type="file" accept=".json,application/json" hidden />
                 </div>
@@ -526,7 +527,7 @@
               </div>
             </header>
             <p id="cardsMergeFeedback" class="dbl-cards-merge-feedback" role="status" aria-live="polite"></p>
-            <p class="dbl-cards-transfer-explainer">Export your collection as a JSON backup, then import it on another device to combine cards, duplicate copies, packs opened, and player card value multipliers. Existing multipliers for matching player PIDs are updated; unrelated settings stay intact. Older backups without multipliers remain compatible. No automatic cloud syncing.</p>
+            <p class="dbl-cards-transfer-explainer">One JSON backup contains your cards, saved links, notes, Storylines, Shortcuts and saved settings. Import merges both devices without double-counting previously transferred cards or packs. Existing local links and preferences win conflicts; older standalone backups are supported. League files and per-device pack windows remain separate.</p>
             <div id="cardsCollectionStats" class="dbl-cards-collection-stats"></div>
             <div class="dbl-cards-filter-row">
               <label class="dbl-cards-field dbl-cards-field-search" for="cardsSearch">
@@ -1633,7 +1634,7 @@
               <p>Increase the estimated value of every player card with a matching game-file PID,
                 across Series 0 and 1968 Topps. For example, 2 means 2× the normal value.
                 Enter 1 to restore normal pricing. These preferences are saved in this browser
-                and included in My Collection and Saved Links backups; card ownership,
+                and included in the full app backup; card ownership,
                 league files, and pull odds are not changed.</p>
             </div>
             <form id="settingsCardValueForm" class="settings-card-value-form" novalidate>
@@ -1666,13 +1667,13 @@
 
           <div class="settings-section saved-links-section">
             <div class="settings-section-heading">
-              <h3>Saved links backup</h3>
-              <p>Export or merge banners, uniforms, headshot-background links, border ratings, Home notes, Storylines, Shortcuts, and player card value multipliers together. Imports add missing entries, combine notes and retain conflicting storyline edits separately. For conflicting links, ratings or multipliers, your existing local values win. League files and card collections are not affected.</p>
+              <h3>Full app backup</h3>
+              <p>Export or merge your entire card collection, packs opened, pity counters, trade history, favorites, autograph placements, banners, uniforms, headshot backgrounds and ratings, Home notes, Storylines, Shortcuts, player card value multipliers, college assignments, hidden logos and saved preferences in one JSON file. Imports reconcile card ownership and trade records, combine notes and preserve existing local settings in conflicts. Older collection and saved-links backups still work. League files, rebuildable caches and device-specific pack limits are not included.</p>
             </div>
             <div class="banner-actions">
               <input id="savedLinksImportFile" class="visually-hidden-file-input" type="file" accept=".json,application/json" />
               <button id="importSavedLinksBtn" class="action-btn" type="button">Import &amp; Merge</button>
-              <button id="exportSavedLinksBtn" class="action-btn" type="button">Export saved links</button>
+              <button id="exportSavedLinksBtn" class="action-btn" type="button">Export backup</button>
             </div>
             <p id="savedLinksStatus" class="saved-links-status" role="status" aria-live="polite"></p>
           </div>
@@ -1720,7 +1721,7 @@
     <script src="./cards-pack-limits.js?v=20261202-topps69-v1"></script>
     <script src="./cards-lightbox.js?v=20261202-auto-editor-v1"></script>
     <script src="./cards-underground-ui.js?v=20261206-one-line-names-v1"></script>
-    <script src="./cards-ui.js?v=20261211-eclipse-symbol-v1"></script>
+    <script src="./cards-ui.js?v=20261211-full-backup-v1"></script>
     <!-- Internal 1969 card builder; intentionally has no automatic or public activation. -->
     <script src="./topps-1970.js?v=20261119-prelaunch-1970-v1"></script>
     <script src="./cards-background-test.js?v=20261117-white-uniform-guard"></script>
@@ -1729,7 +1730,7 @@
     <script src="./storylines.js?v=20261119-storylines-v1"></script>
     <script src="./notes-timeline.js?v=20261118-notes-history-v1"></script>
     <script src="./logos-by-year.js?v=20261012-exact-season"></script>
-    <script src="./logos-by-team.js"></script>
+    <script src="./logos-by-team.js?v=20261211-full-backup-v1"></script>
     <script src="./headshot-backgrounds.js?v=20261021-vivid-red"></script>
     <script src="./champion-grid.js?v=20261015-v1"></script>
     <script src="./retired-numbers.js?v=20261023-arched-surnames"></script>
@@ -1755,9 +1756,9 @@
     <script src="./news-year-shading.js?v=20261027-single-divider-pass"></script>
     <script src="./rivals.js?v=20261027-reuse-selects"></script>
     <script src="./college-auto-locations.js?v=20261027-expanded-geography"></script>
-    <script src="./colleges.js?v=20261027-hide-assigned-filter"></script>
-    <script src="./settings.js?v=20261117-multiplier-delete-confirm"></script>
-    <script src="./saved-links-backup.js?v=20261204-merge-v1"></script>
+    <script src="./colleges.js?v=20261211-full-backup-v1"></script>
+    <script src="./settings.js?v=20261211-full-backup-v1"></script>
+    <script src="./saved-links-backup.js?v=20261211-full-backup-v1"></script>
     <script src="./encyclopedia-portraits.js?v=20261210-v1"></script>
     <script src="./encyclopedia-layout.js?v=20261211-v2"></script>
     <script src="./encyclopedia.js?v=20261211-modular-v2"></script>
