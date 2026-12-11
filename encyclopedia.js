@@ -181,8 +181,8 @@
       if(player.url){
         const img=make('img','ency-player-photo');
         img.alt=player.name;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
-        img.hidden=true;
-        img.addEventListener('load',()=>{img.hidden=false;placeholder.hidden=true;},{once:true});
+        img.classList.add('is-pending');
+        img.addEventListener('load',()=>{img.classList.remove('is-pending');placeholder.hidden=true;},{once:true});
         img.addEventListener('error',()=>{img.remove();placeholder.hidden=false;placeholder.textContent='Photo unavailable';},{once:true});
         frame.append(img);img.src=player.url;
       }
