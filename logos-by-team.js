@@ -39,6 +39,12 @@
   let teamOptions = [];
   let hiddenByTeam = loadHiddenLogos();
 
+  window.addEventListener('dbl:saved-links-imported',event=>{
+    if(!event.detail?.extras?.includes('hiddenLogos'))return;
+    hiddenByTeam=loadHiddenLogos();
+    if(!panel.hidden)renderSelectedTeam();
+  });
+
   syncFromTimeline();
 
   tabBtn.addEventListener('click', () => {
