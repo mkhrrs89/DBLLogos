@@ -13,6 +13,12 @@
   };
   const repo='mkhrrs89/DBLLogos',api='https://api.github.com/repos/'+repo;
   const PAGE=24;
+  const portraits=window.DBLEncyclopediaPortraits;
+  const hub=window.DBLLeagueFileHub, stream=window.DBLLeagueStream;
+  let portraitFile=null, portraitIndex=null, portraitRun=0, portraitState='idle';
+  let portraitMatches=new WeakMap();
+  const narrativeKinds=new Set(['stories','moments','seasons','history']);
+  const emptyPortraitIndex=portraits?.create();
   let entries=[],revision='',ready=false,loading=false,error='',category='',limit=PAGE,selected=null,run=0,matched=[],timer,libsPromise;
   const browse=$('encyBrowse'),article=$('encyArticle'),search=$('encySearch'),year=$('encyYear'),status=$('encyStatus'),sort=$('encySort'),results=$('encyResults'),message=$('encyMessage'),more=$('encyMore'),random=$('encyRandom'),refresh=$('encyRefresh'),categoryBox=$('encyCategories');
   const str=v=>typeof v==='string'?v:typeof v==='number'?String(v):'';
@@ -114,9 +120,79 @@
       categoryBox.append(b);
     }
   }
+  function featuredPlayers(record){
+    if(!record.value||!narrativeKinds.has(record.kind))return [];
+    if(portraitMatches.has(record.value))return portraitMatches.get(record.value);
+    const matches=(portraitIndex||emptyPortraitIndex)?.match(record.value,4)||[];
+    portraitMatches.set(record.value,matches);
+    return matches;
+  }
+  function refreshPortraitViews(){
+    portraitMatches=new WeakMap();
+    if(panel.hidden)return;
+    if(selected)renderArticlePortraits(selected);
+    else render();
+  }
+  async function ensurePortraits(){
+    if(panel.hidden||!portraits||!stream?.forEachTopLevelArrayItem||!hub)return;
+    const file=hub.getCurrentFile();
+    if(file===portraitFile&&(portraitState==='loading'||portraitState==='ready'||portraitState==='error'))return;
+    portraitFile=file;portraitIndex=null;
+    const token=++portraitRun;
+    portraitState=file?'loading':'idle';
+    refreshPortraitViews();
+    if(!file)return;
+    const next=portraits.create();
+    try{
+      await stream.forEachTopLevelArrayItem(file,'players',row=>{
+        if(token!==portraitRun)throw Error('Portrait scan superseded');
+        next.add(row);
+      });
+      if(token!==portraitRun||hub.getCurrentFile()!==file)return;
+      next.finish();portraitIndex=next;portraitState='ready';
+    }catch(e){
+      if(token!==portraitRun||hub.getCurrentFile()!==file)return;
+      portraitState='error';console.warn('Encyclopedia portrait index:',e);
+    }
+    refreshPortraitViews();
+  }
   function cover(record,cls){
-    const url=resolveUrl(record.value.image,record);if(!url)return null;
-    const img=make('img',cls);img.src=url;img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.remove(),{once:true});return img;
+    const editorial=resolveUrl(record.value.image,record);
+    // Story thumbnails may use a verified player photo when no editorial
+    // cover is provided; the article itself retains its original cover.
+    const player=!editorial&&!cls?featuredPlayers(record).find(p=>p.url):null;
+    const url=editorial||player?.url;if(!url)return null;
+    const img=make('img',cls);img.src=url;img.alt=player?.name||'';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.remove(),{once:true});return img;
+  }
+  function renderArticlePortraits(record){
+    const host=article.querySelector('.ency-story-portraits');
+    if(!host||selected!==record)return;
+    const players=featuredPlayers(record);
+    host.replaceChildren();
+    host.hidden=!players.length;
+    if(!players.length)return;
+    host.append(make('h4','ency-portrait-heading','Players in this story'));
+    const grid=make('div','ency-portrait-grid');
+    for(const player of players){
+      const figure=make('figure','ency-portrait');
+      const frame=make('div','ency-portrait-frame');
+      const placeholder=make('span','ency-portrait-placeholder',portraitState==='loading'?'Finding portrait…':'Photo unavailable');
+      frame.append(placeholder);
+      if(player.url){
+        const img=make('img','ency-player-photo');
+        img.alt=player.name;img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer';
+        img.hidden=true;
+        img.addEventListener('load',()=>{img.hidden=false;placeholder.hidden=true;},{once:true});
+        img.addEventListener('error',()=>{img.remove();placeholder.hidden=false;placeholder.textContent='Photo unavailable';},{once:true});
+        frame.append(img);img.src=player.url;
+      }
+      figure.append(frame,make('figcaption','ency-portrait-name',player.name));
+      grid.append(figure);
+    }
+    host.append(grid);
+    if(portraitState==='loading')host.append(make('p','ency-portrait-note','Looking up players in your latest league file…'));
+    else if(!portraitFile)host.append(make('p','ency-portrait-note','Load a league file to display the associated player portraits.'));
+    else if(portraitState==='error')host.append(make('p','ency-portrait-note','Could not read player portraits from this league file.'));
   }
   function meta(r){
     const v=r.value,d=v.data;
@@ -229,6 +305,11 @@
     if(info.length)article.append(make('p','ency-meta',info.join(' · ')));
     const img=cover(record,'ency-article-cover');if(img)article.append(img);
     if(v.summary)article.append(make('p','ency-article-summary',v.summary));
+    if(narrativeKinds.has(record.kind)){
+      const host=make('section','ency-story-portraits');
+      host.hidden=true;article.append(host);renderArticlePortraits(record);
+      void ensurePortraits();
+    }
     let first=true;
     for(const [key,label] of fields[record.kind]||[['body','Article']]){
       const value=key==='body'?v.body:str(d[key]);
@@ -256,10 +337,20 @@
   year.addEventListener('change',()=>{limit=PAGE;void hydrate()});
   status.addEventListener('change',()=>{limit=PAGE;render()});
   sort.addEventListener('change',()=>{limit=PAGE;render()});
-  refresh.addEventListener('click',()=>void loadIndex(true));
+  refresh.addEventListener('click',()=>{if(portraitState==='error')portraitState='idle';void ensurePortraits();void loadIndex(true)});
   more.addEventListener('click',()=>{limit+=PAGE;render()});
   random.addEventListener('click',()=>{if(matched.length)openEntry(matched[Math.floor(Math.random()*matched.length)])});
-  window.addEventListener('dbl:tab-change',e=>{if(e.detail?.panelId==='encyclopediaPanel')void loadIndex()});
+  hub?.subscribe?.(({file})=>{
+    // Never retain links from the previous game file after a new upload or clear.
+    if(file!==portraitFile){
+      ++portraitRun;portraitFile=null;portraitIndex=null;portraitState='idle';
+      refreshPortraitViews();
+      if(!panel.hidden)void ensurePortraits();
+    }
+  });
+  window.addEventListener('dbl:tab-change',e=>{
+    if(e.detail?.panelId==='encyclopediaPanel'){void loadIndex();void ensurePortraits();}
+  });
   renderCategories();
-  if(!panel.hidden)void loadIndex();
+  if(!panel.hidden){void loadIndex();void ensurePortraits();}
 })();
