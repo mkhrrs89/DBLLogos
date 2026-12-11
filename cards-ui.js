@@ -3621,22 +3621,10 @@
   exportBtn.addEventListener('click', () => {
     if (!api.status.ready || transferBusy || clearing || api.status.merging) return;
     try {
-      const backup = api.exportCollection();
-      const contents = JSON.stringify(backup);
-      const blob = new Blob([contents], {type: 'application/json'});
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'DBL-Cards-Collection-' +
-        new Date().toISOString().replace(/[:.]/g, '-') + '.json';
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-      transferMessage('Collection backup prepared. Save the JSON file somewhere you can access from your other device.');
-    } catch (error) {
-      console.warn('Card collection export failed.', error);
-      transferMessage('Could not export the collection: ' + (error.message || 'Unknown error'), true);
+      if(!window.DBLFullBackup)throw Error('Backup tools are unavailable.');
+      transferMessage(window.DBLFullBackup.download());
+    } catch(error) {
+      transferMessage('Export failed: '+(error.message||'Unknown error'),true);
     }
   });
   mergeBtn.addEventListener('click', () => {
@@ -3644,82 +3632,20 @@
     mergeFile.click();
   });
   mergeFile.addEventListener('change', async () => {
-    const file = mergeFile.files?.[0];
-    // Reset immediately: selecting the same backup again must work.
-    mergeFile.value = '';
-    if (!file || transferBusy || busy || clearing || api.status.merging) return;
-    if (file.size > 20 * 1024 * 1024) {
-      transferMessage('This backup is too large to import (20 MB maximum).', true);
-      return;
-    }
-    transferBusy = true;
-    showCounters();
-    showStatus();
-    try {
-      const text = typeof file.text === 'function'
-        ? await file.text()
-        : await new Promise((resolve, reject) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(String(reader.result || ''));
-            reader.onerror = () => reject(reader.error || Error('Could not read the file.'));
-            reader.readAsText(file);
-          });
-      const backup = JSON.parse(text);
-      const preview = api.previewCollectionMerge(backup);
-      if (preview.unchanged) {
-        transferMessage('Cards, packs and player value multipliers are already included here. No changes made.');
-        return;
-      }
-      const netChange = (preview.addedCards < 0 ? '−' : '+') +
-        format(Math.abs(preview.addedCards));
-      const additions = netChange + ' net card copies, +' +
-        format(preview.addedEditions) + ' unique editions, +' +
-        format(preview.addedPacks) + ' packs opened.\n' +
-        '+' + format(preview.addedMultipliers) + ' new player multipliers, ' +
-        format(preview.updatedMultipliers) + ' existing multiplier values updated.';
-      const proceed = window.confirm(
-        'Merge this DBL Cards backup into the collection on this device?\n\n' +
-        additions + '\n\n' +
-        'After merging: ' + format(preview.totalCards) + ' cards, ' +
-        format(preview.totalEditions) + ' unique editions, ' +
-        format(preview.totalPacks) + ' packs opened.\n\n' +
-        'Nothing you already own will be removed. For the same player PID, ' +
-        'the imported multiplier replaces the local multiplier; other local ' +
-        'multipliers are preserved. For safety, you can export your current ' +
-        'collection before merging.'
-      );
-      if (!proceed) {
-        transferMessage('Import cancelled. Your collection was not changed.');
-        return;
-      }
-      const result = await api.mergeCollection(backup);
-      if (!result.saved || result.multiplierSaved === false) {
-        transferMessage(result.multiplierSaved === false
-          ? (result.saved
-            ? 'Cards saved, but player value multipliers could not be saved. ' +
-              'Retry the import. ' + (result.multiplierError || '')
-            : 'Could not save player value multipliers. Your collection was unchanged.')
-          : 'Could not save the merged collection. Your existing cards were kept.', true);
-        return;
-      }
-      transferMessage('Collections merged! Net change ' +
-        (result.addedCards < 0 ? '−' : '+') +
-        format(Math.abs(result.addedCards)) +
-        ' card copies, ' + format(result.addedPacks) + ' packs, and ' +
-        format(result.addedMultipliers) + ' player multipliers; updated ' +
-        format(result.updatedMultipliers) + ' existing multiplier values. ' +
-        'You now have ' + format(result.totalEditions) + ' unique editions. ' +
-        'Export again to transfer everything to your other device.');
-      if (activeCardsSubtab === 1) showGallery();
-      if (activeCardsSubtab === CHECKLIST_TAB_INDEX) showChecklist();
-    } catch (error) {
-      console.warn('Card collection merge failed.', error);
-      transferMessage('Import failed: ' + (error.message || 'Invalid backup file') +
-        '. Your collection was not changed.', true);
-    } finally {
-      transferBusy = false;
-      showCounters();
-      showStatus();
+    const file=mergeFile.files?.[0];mergeFile.value='';
+    if(!file||transferBusy||busy||clearing||api.status.merging)return;
+    transferBusy=true;showCounters();showStatus();
+    try{
+      if(!window.DBLFullBackup)throw Error('Backup tools are unavailable.');
+      transferMessage('Reading backup…');
+      transferMessage(await window.DBLFullBackup.importFile(file));
+      if(activeCardsSubtab===1)showGallery();
+      if(activeCardsSubtab===CHECKLIST_TAB_INDEX)showChecklist();
+    }catch(error){
+      console.warn('Backup merge failed.',error);
+      transferMessage(error.message||'Import failed.',true);
+    }finally{
+      transferBusy=false;showCounters();showStatus();
     }
   });
   clearBtn.addEventListener('click', async () => {
