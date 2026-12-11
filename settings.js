@@ -10,6 +10,10 @@
 
   applyTheme(normalizeTheme(document.documentElement.dataset.theme), false);
 
+  window.addEventListener('dbl:saved-links-imported',event=>{
+    if(event.detail?.extras?.includes('theme'))applyTheme(normalizeTheme(localStorage.getItem(STORAGE_KEY)),false);
+  });
+
   tabBtn.addEventListener('click', () => {
     activateSettings();
   });
