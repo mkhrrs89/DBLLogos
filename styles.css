@@ -1571,3 +1571,16 @@ body.fullscreen-open {
 @media(prefers-reduced-motion:reduce) {
   #mainNavigation {transition:none;}
 }
+
+/* Compact, icon-only header actions; preserve a comfortable tap target. */
+.topbar-actions .dbl-topbar-icon {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+@media (max-width: 520px), (any-pointer: coarse) {
+  .topbar-actions .dbl-topbar-icon { width: 44px; min-width: 44px; height: 44px; }
+}
