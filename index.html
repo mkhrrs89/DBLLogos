@@ -13,7 +13,7 @@
         document.documentElement.dataset.theme = 'orange';
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261201-mobile-drawer-v3" />
+    <link rel="stylesheet" href="./styles.css?v=20261215-header-icons-v1" />
     <link rel="stylesheet" href="./bar-chart-race.css?v=20261123-race-fixed-places-v4" />
     <link rel="stylesheet" href="./home.css?v=20261204-franchise-records-v1" />
     <link rel="stylesheet" href="./home-major-events.css?v=20261119-midseason-major-v1" />
@@ -154,13 +154,13 @@
           <h1>ZenGM Companion</h1>
         </div>
         <div class="topbar-actions">
-          <button id="addShortcutBtn" class="topbar-randomize dbl-add-shortcut" type="button"
-            aria-pressed="false" title="Pin the current page to Shortcuts">☆ Add as shortcut</button>
-          <button id="headerExportSavedLinksBtn" class="topbar-randomize" type="button"
-            title="Export cards and all saved app data (not the league file)">Export backup</button>
-          <button id="headerImportBackupBtn" class="topbar-randomize" type="button" title="Import and merge a full or older DBL backup">Import backup</button>
-          <button id="randomizePageBtn" class="topbar-randomize" type="button"
-            aria-label="Open a random page" title="Open a random page">⤨ Randomize</button>
+          <button id="addShortcutBtn" class="topbar-randomize dbl-add-shortcut dbl-topbar-icon" type="button"
+            aria-pressed="false" aria-label="Pin the current page to Shortcuts" title="Pin the current page to Shortcuts">☆</button>
+          <button id="headerExportSavedLinksBtn" class="topbar-randomize dbl-topbar-icon" type="button"
+            aria-label="Export backup" title="Export cards and all saved app data (not the league file)">↓</button>
+          <button id="headerImportBackupBtn" class="topbar-randomize dbl-topbar-icon" type="button" aria-label="Import backup" title="Import and merge a full or older DBL backup">↑</button>
+          <button id="randomizePageBtn" class="topbar-randomize dbl-topbar-icon" type="button"
+            aria-label="Open a random page" title="Open a random page">⤨</button>
         </div>
         <p id="headerExportSavedLinksStatus" class="saved-links-status" role="status" aria-live="polite" style="position:absolute;top:100%;right:12px;z-index:20;max-width:90vw;margin:0;background:var(--panel);color:var(--text);" ></p>
       </header>
@@ -1765,6 +1765,6 @@
     <script src="./tab-router.js?v=20261210-encyclopedia-v1"></script>
     <script src="./bar-chart-race.js?v=20261206-contract-values-v2"></script>
     <script src="./best-groups.js?v=20261204-v2"></script>
-    <script src="./shortcuts.js?v=20261204-group-subtabs-v1"></script>
+    <script src="./shortcuts.js?v=20261215-header-icons-v1"></script>
   </body>
 </html>
