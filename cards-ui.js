@@ -465,7 +465,7 @@
     topps69PackType.hidden=!show69;
     for(const node of document.querySelectorAll('[data-topps69-gate]'))node.hidden=!show69;
     if(!show69&&packType==='topps-1969')packType='mixed';
-    const fileKey = [s.hasFile, s.poolSize, s.toppsPoolSize,s.topps69PoolSize,
+    const fileKey = [s.hasFile, s.poolSize, s.toppsPoolSize,s.topps69PoolSize,show69,s.topps69PackReady,
       s.undergroundPoolSize, s.undergroundNicknamePoolSize,
       s.backgroundTestPoolSize, s.season,
       s.loading, s.problem, packType].join('|');
@@ -486,6 +486,7 @@
         (s.undergroundNicknamePoolSize
           ? ' · 5% They Call Him… (' + format(s.undergroundNicknamePoolSize) + ' selected players)'
           : ' · nickname insert roster awaiting entries') + '.';
+      else if(packType==='topps-1969'&&!s.topps69PackReady)status.textContent='Preparing the 1969 pack catalog from your current league file…';
       else if(packType==='topps-1969')status.textContent=format(s.topps69PoolSize-(s.topps69UniformPoolSize||0))+' Topps 1969 players · '+format(s.topps69UniformPoolSize||0)+' uniform inserts available.';
       else if (packType === 'topps-1968' && !s.toppsPoolSize) status.textContent =
         'No 1968 Topps cards are available. Upload a league export that includes the 1968 season.';
@@ -497,7 +498,7 @@
       else status.textContent =
         'Open the Cards tab to load players from the uploaded league file.';
     }
-    const canOpenSelected = packType==='topps-1969'?show69&&s.topps69PoolSize>0:packType === 'underground-1968'
+    const canOpenSelected = packType==='topps-1969'?s.topps69PackReady===true:packType === 'underground-1968'
       ? s.undergroundPoolSize > 0 : packType === 'topps-1968'
       ? s.toppsPoolSize > 0 : packType === 'background-test'
         ? s.backgroundTestPoolSize > 0 : s.poolSize > 0;
@@ -3076,8 +3077,8 @@
 
   function showChecklist() {
     if (activeCardsSubtab !== CHECKLIST_TAB_INDEX || panel.hidden) return;
+    if(activeChecklistSeries===4&&!api.status.topps69Available)activeChecklistSeries=0;
     const topps69=activeChecklistSeries===4;
-    if(topps69&&!api.status.topps69Available)activeChecklistSeries=0;
     const topps = activeChecklistSeries === 1, underground = activeChecklistSeries === 3;
     checklistSeriesContext.textContent = topps69?'Topps 1969 · Player issue':underground
       ? '1968 Underground · Free Press Issue' : topps
@@ -3498,6 +3499,14 @@
     if (!panel.hidden) api.ensurePool();
   }
   api.subscribe(change => {
+    if (change?.type === 'topps69-visibility') {
+      // Only the gated controls and catalog views change at this point.
+      // Leave the already-rendered binder and player photos alone.
+      showStatus();
+      if (activeCardsSubtab === ALL_COLLECTIONS_TAB_INDEX) showAllCollections();
+      if (activeCardsSubtab === CHECKLIST_TAB_INDEX) showChecklist();
+      return;
+    }
     if (change?.type === 'autograph-placement') {
       for (const button of document.querySelectorAll('.dbl-cards-card')) {
         if (button.dataset.cardId === change.id && !button.classList.contains('is-editing-autograph'))
