@@ -1,14 +1,19 @@
 (() => {
-  const input = document.getElementById('homeLeagueFile');
+  const input = document.getElementById('leagueFile');
+  const button = document.getElementById('headerNewLeagueFileBtn');
   const clear = document.getElementById('homeClearLeagueFileBtn');
   const status = document.getElementById('homeLeagueFileStatus');
   const hub = window.DBLLeagueFileHub;
-  if (!input || !clear || !status || !hub?.subscribe) return;
+  if (!input || !button) return;
 
-  // The shared hub already recognizes data-league-file-input and routes
-  // Home uploads to every existing view, including persistent league storage.
-  // Reset only on picker activation to allow selecting the same file again.
-  input.addEventListener('click', () => { input.value = ''; });
+  // The one canonical file input is recognized by the shared hub and by
+  // app.js's fallback loader. Open it synchronously from a user gesture
+  // (important for iOS) and allow the same file to be selected again.
+  button.addEventListener('click', () => {
+    input.value = '';
+    input.click();
+  });
+  if (!clear || !status || !hub?.subscribe) return;
 
   clear.addEventListener('click', () => {
     // Use the original Clear button: its existing app.js handler clears all
