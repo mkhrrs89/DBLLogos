@@ -2283,13 +2283,16 @@
     const pack = make(sealedCard ? 'span' : 'div', 'dbl-cards-pack' +
       (tearing ? ' is-ripping' : '') + (sealedCard ? ' is-card-wrapper' : ''));
     pack.dataset.packType = type;
-    if (type === 'mixed') {
-      // Use the identical live sealed face already shown in All Collections.
-      // The wrapper keeps its original tear animation and pack-opening flow.
-      const cover = make('span', 'dbl-cards-card is-sealed dbl-heritage-pack-cover');
+    if (type === 'mixed' || topps) {
+      // Reuse each set's actual pre-flip face rather than designing a
+      // separate wrapper. The tear line belongs only to the wrapper.
+      const cover = make('span', 'dbl-cards-card is-sealed dbl-shared-pack-cover');
       cover.setAttribute('aria-hidden', 'true');
       const inner = make('span', 'dbl-cards-inner');
-      inner.appendChild(backOf({series: 0}, true));
+      const coverCard = topps
+        ? {type: topps69 ? 'topps-1969-player' : 'topps-player', era: topps69 ? 1969 : 1968, series: topps69 ? 4 : 1}
+        : {series: 0};
+      inner.appendChild(backOf(coverCard, true));
       cover.appendChild(inner);
       pack.appendChild(cover);
       pack.appendChild(make('span', 'dbl-cards-pack-tear'));
