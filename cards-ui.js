@@ -365,15 +365,19 @@
     tag.title = 'Fictional DBL card market estimate; not real money';
     return tag;
   }
+  // Background Test is an experimental archive, not part of the visible binder.
+  // Keep its saved ownership and backup data untouched.
+  const binderItems = () => api.items.filter(card => !isBackgroundTest(card));
   function showCounters() {
     const s = api.status;
+    const items = binderItems();
     // Reuse the same saved lifetime total displayed in My Collection.
     packsOpenedTotal.textContent = s.ready ? format(s.packs) : '—';
     counter.replaceChildren();
     // Only offer binder filters for hidden editions after the collector
     // actually owns one. Normal collection sorting and search still work.
     for (const tier of api.rarities.filter(r => r.mythical)) {
-      const owned = api.items.some(card => card.rarity === tier.id);
+      const owned = items.some(card => card.rarity === tier.id);
       const option = Array.from(rarityFilter.options).find(o => o.value === tier.id);
       if (owned && !option) {
         const added = make('option', '', tier.label);
@@ -385,24 +389,22 @@
       }
     }
     appendStat(counter, format(s.packs), 'Packs opened');
-    appendStat(counter, format(s.count), 'Total cards');
-    appendStat(counter, format(s.unique), 'Unique editions');
-    appendStat(counter, marketMoney(api.items.reduce((total, card) =>
+    appendStat(counter, format(items.reduce((n,c) => n + c.count, 0)), 'Total cards');
+    appendStat(counter, format(items.length), 'Unique editions');
+    appendStat(counter, marketMoney(items.reduce((total, card) =>
       total + api.marketValue(card) * card.count, 0)),
       'Est. collection value');
-    appendStat(counter, format(api.items.filter(c => c.series === 1)
+    appendStat(counter, format(items.filter(c => c.series === 1)
       .reduce((n, c) => n + c.count, 0)), '1968 Topps pulls');
-    appendStat(counter, format(api.items.filter(c => isBackgroundTest(c))
-      .reduce((n, c) => n + c.count, 0)), 'Background Test pulls');
-    appendStat(counter, format(api.items.filter(c => c.series === 3)
+    appendStat(counter, format(items.filter(c => c.series === 3)
       .reduce((n, c) => n + c.count, 0)), 'Underground pulls');
-    appendStat(counter, format(api.items.filter(c => isTeamSeason(c))
+    appendStat(counter, format(items.filter(c => isTeamSeason(c))
       .reduce((n, c) => n + c.count, 0)), 'Team Season inserts');
-    appendStat(counter, format(api.items.filter(c => c.rarity === 'black-label')
+    appendStat(counter, format(items.filter(c => c.rarity === 'black-label')
       .reduce((n, c) => n + c.count, 0)), 'Black Label pulls');
-    appendStat(counter, format(api.items.filter(c => c.autograph === true)
+    appendStat(counter, format(items.filter(c => c.autograph === true)
       .reduce((n, c) => n + c.count, 0)), 'Autograph pulls');
-    const hiddenPulls = api.items.filter(c => tierMap[c.rarity]?.mythical)
+    const hiddenPulls = items.filter(c => tierMap[c.rarity]?.mythical)
       .reduce((n, c) => n + c.count, 0);
     if (hiddenPulls > 0) appendStat(counter, format(hiddenPulls), 'Mythical pulls');
     clearBtn.disabled = clearing || busy || transferBusy || deletingSelected ||
@@ -2441,7 +2443,7 @@
   function syncTeamFilter() {
     // Only list teams represented by cards in the saved binder, not every
     // team from the uploaded league or the currently selected rarity.
-    const teams = [...new Set(api.items.map(teamNameForCard))]
+    const teams = [...new Set(binderItems().map(teamNameForCard))]
       .sort((a, b) => a.localeCompare(b));
     const existing = Array.from(teamFilter.options).slice(1).map(option => option.value);
     if (existing.length === teams.length &&
@@ -2462,7 +2464,7 @@
     const tier = rarityFilter.value;
     const selectedTeam = teamFilter.value;
     const favoritesOnly = favoritesFilter.value === 'favorites';
-    const result = api.items.filter(item => {
+    const result = binderItems().filter(item => {
       if (favoritesOnly && !api.isFavorite(item.id)) return false;
       if (tier === 'autograph' ? item.autograph !== true :
           tier !== 'all' && tier !== item.rarity) return false;
@@ -2567,7 +2569,7 @@
     return cell;
   }
   function updateSelectionControls() {
-    const owned = new Map(api.items.map(c => [c.id, c]));
+    const owned = new Map(binderItems().map(c => [c.id, c]));
     for (const id of selectedCardIds) if (!owned.has(id)) selectedCardIds.delete(id);
     const totalCopies = [...selectedCardIds].reduce((sum, id) =>
       sum + (owned.get(id)?.count || 0), 0);
@@ -2612,7 +2614,7 @@
     updateGalleryCounts(filtered.length);
     gallery.replaceChildren();
     if (!filtered.length) {
-      gallery.appendChild(make('p', 'dbl-cards-empty', api.status.unique
+      gallery.appendChild(make('p', 'dbl-cards-empty', binderItems().length
         ? 'No cards match those filters.' :
           'Nothing in your binder yet. Open a pack to start collecting.'));
     } else {
@@ -2653,7 +2655,7 @@
       for (const node of existing.values()) node.remove();
       if (!gallery.querySelector('.dbl-cards-empty'))
         gallery.appendChild(make('p', 'dbl-cards-empty',
-          api.status.unique ? 'No cards match those filters.' :
+          binderItems().length ? 'No cards match those filters.' :
             'Nothing in your binder yet. Open a pack to start collecting.'));
       updateSelectionControls();
       return;
@@ -3647,7 +3649,7 @@
   });
   deleteSelectedBtn.addEventListener('click', async () => {
     if (!selectionMode || deleteSelectedBtn.disabled) return;
-    const selected = api.items.filter(card => selectedCardIds.has(card.id));
+    const selected = binderItems().filter(card => selectedCardIds.has(card.id));
     if (!selected.length) return;
     const copies = selected.reduce((sum, card) => sum + card.count, 0);
     const confirmed = window.confirm(
@@ -3723,7 +3725,7 @@
         api.status.deletingCards || api.status.merging || api.status.trading ||
         !api.status.ready || !api.status.count) return;
     const okay = window.confirm(
-      'Permanently clear all collected cards, duplicates, and pack counts on this device? This cannot be undone.'
+      'Permanently clear all collected cards (including hidden Background Test cards), duplicates, and pack counts on this device? This cannot be undone.'
     );
     if (!okay) return;
     clearing = true;
