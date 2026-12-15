@@ -375,13 +375,12 @@
                 </div>
               </header>
               <div class="dbl-cards-pack-selector" role="group" aria-label="Pack type">
-                <button type="button" id="cardsMixedPackType" class="dbl-cards-pack-type is-selected" aria-pressed="true">Heritage · Mixed</button>
-                <button type="button" id="cardsToppsPackType" class="dbl-cards-pack-type" aria-pressed="false">1968 Topps Only</button>
-                <button type="button" id="cardsTopps69PackType" class="dbl-cards-pack-type" aria-pressed="false" hidden>Topps 1969</button>
-                 <button type="button" id="cardsUndergroundPackType" class="dbl-cards-pack-type" aria-pressed="false">1968 Underground Only</button>
-                <button type="button" id="cardsBackgroundPackType" class="dbl-cards-pack-type" aria-pressed="false">Background Test Only</button>
+                <button type="button" id="cardsMixedPackType" class="dbl-cards-pack-type is-selected" aria-pressed="true">Heritage</button>
+                <button type="button" id="cardsToppsPackType" class="dbl-cards-pack-type" aria-pressed="false">1968 Topps</button>
+                <button type="button" id="cardsUndergroundPackType" class="dbl-cards-pack-type" aria-pressed="false">1968 Underground!</button>
+                <button type="button" id="cardsTopps69PackType" class="dbl-cards-pack-type" aria-pressed="false" hidden>1969 Topps</button>
               </div>
-              <p id="cardsPackLimitStatus" class="dbl-cards-pack-limit-status" role="status" aria-live="polite">Heritage Mixed: 3 of 3 packs available. Six-hour window starts with your first pack.</p>
+              <p id="cardsPackLimitStatus" class="dbl-cards-pack-limit-status" role="status" aria-live="polite">Heritage: 3 of 3 packs available. Six-hour window starts with your first pack.</p>
               <div id="cardsPackStage" class="dbl-cards-pack-stage" aria-live="polite"></div>
               <div class="dbl-cards-ritual-controls">
                 <button id="cardsOpenPackBtn" class="dbl-cards-open-button" type="button" disabled>Open five-card pack</button>
@@ -398,7 +397,7 @@
                 </header>
                 <div class="dbl-cards-guide-grid">
                   <section class="dbl-cards-guide-card" aria-labelledby="cardsOddsMixedTitle">
-                    <h5 id="cardsOddsMixedTitle">01 <span>Heritage Mixed</span></h5>
+                    <h5 id="cardsOddsMixedTitle">01 <span>Heritage</span></h5>
                     <table class="dbl-cards-guide-table">
                       <caption>Standard player-card finish weights</caption>
                       <thead><tr><th scope="col">Finish</th><th scope="col">Weight</th></tr></thead>
@@ -442,16 +441,15 @@
                       <caption>What each five-card pack contains</caption>
                       <thead><tr><th scope="col">Pack</th><th scope="col">Cards</th><th scope="col">Limit</th></tr></thead>
                       <tbody>
-                        <tr><th scope="row">Heritage Mixed</th><td>Standard, Team Season, Topps and possible Underground inserts</td><td>3 / 6 hr</td></tr>
-                        <tr><th scope="row">1968 Topps Only</th><td>1968 player and uniform cards; typically 80% / 20% when both are available</td><td>3 / 6 hr</td></tr>
-                  <tr data-topps69-gate hidden><th scope="row">1969 Topps Only</th><td>1969 player and uniform cards; 95% / 5% when both are available</td><td>3 / 6 hr</td></tr>
-                        <tr><th scope="row">1968 Underground Only</th><td>Base, Headliners! and selected nickname inserts</td><td>3 / 6 hr</td></tr>
-                        <tr><th scope="row">Background Test Only</th><td>Current players with OVR 50+; no team or uniform inserts</td><td>Unlimited</td></tr>
+                        <tr><th scope="row">Heritage</th><td>Standard, Team Season, Topps and possible Underground inserts</td><td>3 / 6 hr</td></tr>
+                        <tr><th scope="row">1968 Topps</th><td>1968 player and uniform cards; typically 80% / 20% when both are available</td><td>3 / 6 hr</td></tr>
+                  <tr data-topps69-gate hidden><th scope="row">1969 Topps</th><td>1969 player and uniform cards; 95% / 5% when both are available</td><td>3 / 6 hr</td></tr>
+                        <tr><th scope="row">1968 Underground!</th><td>Base, Headliners! and selected nickname inserts</td><td>3 / 6 hr</td></tr>
                       </tbody>
                     </table>
                     <p class="dbl-cards-guide-note">Each capped pack type has its own six-hour window, beginning with its first opened pack.</p>
                     <table class="dbl-cards-guide-table dbl-cards-guide-underground">
-                      <caption>1968 Underground Only — odds per slot</caption>
+                      <caption>1968 Underground! — odds per slot</caption>
                       <thead><tr><th scope="col">Edition</th><th scope="col">Chance</th></tr></thead>
                       <tbody>
                         <tr><th scope="row">Base</th><td>90%</td></tr>
@@ -738,7 +736,7 @@
             <header class="dbl-cards-checklist-heading">
               <h3>Background Test</h3>
               <p>A third experimental card collection. One simple card for every current-roster player with
-                <strong>current OVR 50 or higher</strong>. Open Background Test Only packs in the Pack Room to collect these plain editions; no inserts or parallels.</p>
+                <strong>current OVR 50 or higher</strong>. Preview these experimental cards here; previously collected editions remain in your collection.</p>
             </header>
             <p id="cardsBackgroundTestStatus" class="dbl-bgtest-status" role="status" aria-live="polite">
               Open a league file to preview the background-removal test.
@@ -759,7 +757,7 @@
             <div id="cardsBackgroundTestGrid" class="dbl-cards-collection dbl-bgtest-grid"
               aria-label="Player photo background removal experiments"></div>
             <button id="cardsBackgroundTestMore" class="dbl-cards-more" type="button" hidden>Show more players</button>
-            <p class="dbl-cards-footnote">Background Test pack pulls are saved in your collection and backups. AI detects the person only when a card is near your screen.
+            <p class="dbl-cards-footnote">Previously collected Background Test cards are preserved in your collection and backups. AI detects the person only when a card is near your screen.
               Photos are processed locally in your browser and remain unchanged in the league file.
               Cutouts are temporary, not added to local storage or your card backups.
               The model requires an internet connection for its initial download. When an image host blocks
@@ -1721,7 +1719,7 @@
     <script src="./cards-pack-limits.js?v=20261202-topps69-v1"></script>
     <script src="./cards-lightbox.js?v=20261202-auto-editor-v1"></script>
     <script src="./cards-underground-ui.js?v=20261206-one-line-names-v1"></script>
-    <script src="./cards-ui.js?v=20261215-heritage-cover-v1"></script>
+    <script src="./cards-ui.js?v=20261215-pack-labels-v1"></script>
     <!-- Internal 1969 card builder; intentionally has no automatic or public activation. -->
     <script src="./topps-1970.js?v=20261119-prelaunch-1970-v1"></script>
     <script src="./cards-background-test.js?v=20261117-white-uniform-guard"></script>
