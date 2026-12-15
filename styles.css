@@ -1621,6 +1621,6 @@ body.fullscreen-open {
     font-size:clamp(1.05rem,4.7vw,2rem);
     line-height:1.1;
   }
-  .dbl-header-new-file { min-height:44px; padding:8px 10px; }
+  .dbl-header-new-file { min-height:32px; padding:5px 8px; }
   .topbar .topbar-actions { flex:1 0 100%; width:100%; }
 }
