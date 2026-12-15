@@ -348,7 +348,7 @@
         <section id="cardsPanel" class="panel dbl-cards-panel" aria-label="DBL digital trading cards" hidden>
           <header class="dbl-cards-head">
             <div>
-              <p class="dbl-cards-eyebrow">The Delta Collector Series · Series 0</p>
+              <p class="dbl-cards-eyebrow">The Delta Collector Series · Heritage</p>
               <h2>Basketball Cards</h2>
               <p class="dbl-cards-intro">Rip open virtual packs, discover classic DBL players, and build a permanent collection of digital trading cards.</p>
             </div>
@@ -375,13 +375,13 @@
                 </div>
               </header>
               <div class="dbl-cards-pack-selector" role="group" aria-label="Pack type">
-                <button type="button" id="cardsMixedPackType" class="dbl-cards-pack-type is-selected" aria-pressed="true">Legacy · Mixed</button>
+                <button type="button" id="cardsMixedPackType" class="dbl-cards-pack-type is-selected" aria-pressed="true">Heritage · Mixed</button>
                 <button type="button" id="cardsToppsPackType" class="dbl-cards-pack-type" aria-pressed="false">1968 Topps Only</button>
                 <button type="button" id="cardsTopps69PackType" class="dbl-cards-pack-type" aria-pressed="false" hidden>Topps 1969</button>
                  <button type="button" id="cardsUndergroundPackType" class="dbl-cards-pack-type" aria-pressed="false">1968 Underground Only</button>
                 <button type="button" id="cardsBackgroundPackType" class="dbl-cards-pack-type" aria-pressed="false">Background Test Only</button>
               </div>
-              <p id="cardsPackLimitStatus" class="dbl-cards-pack-limit-status" role="status" aria-live="polite">Legacy Mixed: 3 of 3 packs available. Six-hour window starts with your first pack.</p>
+              <p id="cardsPackLimitStatus" class="dbl-cards-pack-limit-status" role="status" aria-live="polite">Heritage Mixed: 3 of 3 packs available. Six-hour window starts with your first pack.</p>
               <div id="cardsPackStage" class="dbl-cards-pack-stage" aria-live="polite"></div>
               <div class="dbl-cards-ritual-controls">
                 <button id="cardsOpenPackBtn" class="dbl-cards-open-button" type="button" disabled>Open five-card pack</button>
@@ -398,7 +398,7 @@
                 </header>
                 <div class="dbl-cards-guide-grid">
                   <section class="dbl-cards-guide-card" aria-labelledby="cardsOddsMixedTitle">
-                    <h5 id="cardsOddsMixedTitle">01 <span>Legacy Mixed</span></h5>
+                    <h5 id="cardsOddsMixedTitle">01 <span>Heritage Mixed</span></h5>
                     <table class="dbl-cards-guide-table">
                       <caption>Standard player-card finish weights</caption>
                       <thead><tr><th scope="col">Finish</th><th scope="col">Weight</th></tr></thead>
@@ -442,7 +442,7 @@
                       <caption>What each five-card pack contains</caption>
                       <thead><tr><th scope="col">Pack</th><th scope="col">Cards</th><th scope="col">Limit</th></tr></thead>
                       <tbody>
-                        <tr><th scope="row">Legacy Mixed</th><td>Standard, Team Season, Topps and possible Underground inserts</td><td>3 / 6 hr</td></tr>
+                        <tr><th scope="row">Heritage Mixed</th><td>Standard, Team Season, Topps and possible Underground inserts</td><td>3 / 6 hr</td></tr>
                         <tr><th scope="row">1968 Topps Only</th><td>1968 player and uniform cards; typically 80% / 20% when both are available</td><td>3 / 6 hr</td></tr>
                   <tr data-topps69-gate hidden><th scope="row">1969 Topps Only</th><td>1969 player and uniform cards; 95% / 5% when both are available</td><td>3 / 6 hr</td></tr>
                         <tr><th scope="row">1968 Underground Only</th><td>Base, Headliners! and selected nickname inserts</td><td>3 / 6 hr</td></tr>
@@ -469,7 +469,7 @@
                       <caption>Which cards can be signed?</caption>
                       <thead><tr><th scope="col">Card type</th><th scope="col">Autographs</th></tr></thead>
                       <tbody>
-                        <tr><th scope="row">Series 0 player cards, including Black Label and all hidden Mythicals</th><td>Yes</td></tr>
+                        <tr><th scope="row">Heritage player cards, including Black Label and all hidden Mythicals</th><td>Yes</td></tr>
                         <tr><th scope="row">1968 Topps player cards</th><td>Yes</td></tr>
                         <tr><th scope="row">Background Test player cards</th><td>Yes</td></tr>
                         <tr><th scope="row">Underground Base, Headliners! and They Call Him…</th><td>Yes</td></tr>
@@ -513,7 +513,7 @@
             <header class="dbl-cards-binder-header">
               <div>
                 <h3>My Collection</h3>
-                <p class="dbl-cards-series-context">Series 0 · Original FLAGSHIP set</p>
+                <p class="dbl-cards-series-context">Heritage · Original collection</p>
                 <p>Your digital binder · Tap any card to flip it over for stats.</p>
               </div>
               <div class="dbl-cards-binder-actions">
@@ -667,7 +667,7 @@
           <section id="cardsChecklistView" class="dbl-cards-checklist" role="tabpanel" aria-labelledby="cardsChecklistTab" hidden>
             <header class="dbl-cards-checklist-heading">
               <h3>Card Checklist</h3>
-              <p id="cardsChecklistSeriesContext" class="dbl-cards-series-context">Series 0 · Original FLAGSHIP set</p>
+              <p id="cardsChecklistSeriesContext" class="dbl-cards-series-context">Heritage · Original collection</p>
               <p id="cardsChecklistDescription">Every obtainable player edition and historical team-season insert in your uploaded league archive. Cards check off automatically when collected.</p>
             </header>
             <div id="cardsChecklistStats" class="dbl-cards-checklist-stats" aria-label="Collection completion by rarity"></div>
@@ -1632,7 +1632,7 @@
             <div class="settings-section-heading">
               <h3 id="settingsCardValueTitle">Player card value multipliers</h3>
               <p>Increase the estimated value of every player card with a matching game-file PID,
-                across Series 0 and 1968 Topps. For example, 2 means 2× the normal value.
+                across Heritage and 1968 Topps. For example, 2 means 2× the normal value.
                 Enter 1 to restore normal pricing. These preferences are saved in this browser
                 and included in the full app backup; card ownership,
                 league files, and pull odds are not changed.</p>
@@ -1721,7 +1721,7 @@
     <script src="./cards-pack-limits.js?v=20261202-topps69-v1"></script>
     <script src="./cards-lightbox.js?v=20261202-auto-editor-v1"></script>
     <script src="./cards-underground-ui.js?v=20261206-one-line-names-v1"></script>
-    <script src="./cards-ui.js?v=20261215-topps69-stock-fallback-v1"></script>
+    <script src="./cards-ui.js?v=20261215-heritage-v1"></script>
     <!-- Internal 1969 card builder; intentionally has no automatic or public activation. -->
     <script src="./topps-1970.js?v=20261119-prelaunch-1970-v1"></script>
     <script src="./cards-background-test.js?v=20261117-white-uniform-guard"></script>
