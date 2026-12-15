@@ -2486,6 +2486,31 @@
     loadMore.hidden = total <= limit;
     loadMore.textContent = 'Show ' + Math.min(36, total - limit) + ' more';
   }
+  // Reuse the actual front's edition classes and printed stock rather than
+  // a generic beige sheet. Only the narrow exposed edges need to be drawn.
+  // Do not clone portraits, controls, signatures, or complete card faces.
+  function addOwnedStack(element, count) {
+    if (count <= 1) return;
+    const front = element.querySelector('.dbl-cards-inner > .dbl-cards-front');
+    if (!front) return;
+    element.dataset.ownedStack = count > 2 ? '3' : '2';
+    const layers = Math.min(2, count - 1);
+    for (let index = 1; index <= layers; index++) {
+      const layer = make('span', front.className + ' dbl-owned-stack-layer');
+      layer.dataset.stackLayer = String(index);
+      layer.setAttribute('aria-hidden', 'true');
+      layer.setAttribute('inert', '');
+      // On 1969 cards the colored pennant reaches the exposed right edge.
+      // Copy only that static typography and flag, never the photograph.
+      if (front.classList.contains('dbl-topps69-front')) {
+        const bar = front.querySelector('.dbl-topps69-bar');
+        const footer = front.querySelector('.dbl-topps69-footer');
+        if (bar && footer) layer.append(make('span', ''), bar.cloneNode(true), footer.cloneNode(true));
+      }
+      // Keep the live card first for existing selectors and interaction.
+      element.appendChild(layer);
+    }
+  }
   function binderEntry(card, turned = false) {
     const cell = make('div', 'dbl-cards-binder-entry');
     cell.classList.toggle('is-selected', selectedCardIds.has(card.id));
@@ -2508,10 +2533,7 @@
       cell.appendChild(picker);
     }
     const element = cardElement(card);
-    // Represent duplicate ownership with at most two decorative backing
-    // sheets. No extra card DOM, image loads, or collection state changes.
-    if (card.count > 1)
-      element.dataset.ownedStack = card.count > 2 ? '3' : '2';
+    addOwnedStack(element, card.count);
     if (turned) {
       element.classList.add('is-turned');
       element.setAttribute('aria-label', 'View front of ' +
