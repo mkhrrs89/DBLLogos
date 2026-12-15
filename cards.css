@@ -5174,7 +5174,13 @@
   box-shadow: 0 12px 25px rgba(0,0,0,.34);
   gap: 0;
 }
-.dbl-cards-pack:is([data-pack-type="mixed"],[data-pack-type="topps-1968"],[data-pack-type="topps-1969"])::after { content: none; }
+/* Reuse the original Underground shimmer above the shared cover artwork,
+   beneath the tear line. The base reduced-motion rule still applies. */
+.dbl-cards-pack:is([data-pack-type="mixed"],[data-pack-type="topps-1968"],[data-pack-type="topps-1969"])::after {
+  z-index: 2;
+  pointer-events: none;
+}
+.dbl-cards-pack[data-pack-type="underground-1968"] { border-radius: 0; }
 .dbl-cards-pack > .dbl-shared-pack-cover {
   position: absolute;
   inset: 0;
