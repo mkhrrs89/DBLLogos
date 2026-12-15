@@ -63,6 +63,7 @@
     ['cardsChecklistTab', 'cardsChecklistView'],
     ['cardsBackgroundTestTab', 'cardsBackgroundTestView']
   ].map(([tab, view]) => [document.getElementById(tab), document.getElementById(view)]);
+  const checklistBack = document.getElementById('cardsChecklistBack');
   const checklistStats = document.getElementById('cardsChecklistStats');
   const checklistFranchises = document.getElementById('cardsChecklistFranchises');
   const checklistSearch = document.getElementById('cardsChecklistSearch');
@@ -3486,13 +3487,18 @@
     } catch (_) {
       // Card navigation still works without session storage.
     }
+    // The checklist is a drill-down of All Collections. Retain its stable
+    // internal route for existing shortcuts and saved navigation.
+    const visibleIndex = index === CHECKLIST_TAB_INDEX ? ALL_COLLECTIONS_TAB_INDEX : index;
     tabs.forEach(([tab, view], i) => {
-      const selected = i === index;
+      const selected = i === visibleIndex;
       tab.classList.toggle('is-active', selected);
       tab.setAttribute('aria-selected', String(selected));
-      tab.tabIndex = selected ? 0 : -1;
-      view.hidden = !selected;
+      tab.tabIndex = selected && !tab.hidden ? 0 : -1;
+      view.hidden = i !== index;
     });
+    tabs[ALL_COLLECTIONS_TAB_INDEX][0].setAttribute('aria-controls',
+      index === CHECKLIST_TAB_INDEX ? 'cardsChecklistView' : 'cardsAllCollectionsView');
     if (index !== BACKGROUND_TEST_TAB_INDEX)
       window.DBLBackgroundTest?.close();
     if (index === 1) { showGallery(); scheduleNameFit(); }
@@ -3502,7 +3508,7 @@
     if (index === ALL_COLLECTIONS_TAB_INDEX) showAllCollections();
     if (index === CHECKLIST_TAB_INDEX) { checklistLimit = 80; showChecklist(); }
     if (index === 0) scheduleNameFit();
-    if (focus) tabs[index][0].focus();
+    if (focus) tabs[visibleIndex][0].focus();
   }
 
   function repaint() {
@@ -3567,14 +3573,18 @@
   window.addEventListener('resize', () => {
     if (cardLightbox?.container) fitLightboxNames();
   });
+  checklistBack?.addEventListener('click', () => openCardsSubtab(ALL_COLLECTIONS_TAB_INDEX, true));
   tabs.forEach(([tab], index) => {
     tab.addEventListener('click', () => openCardsSubtab(index));
+    if (index === CHECKLIST_TAB_INDEX) return;
     tab.addEventListener('keydown', event => {
+      const visible = tabs.map((entry, i) => i).filter(i => i !== CHECKLIST_TAB_INDEX && !tabs[i][0].hidden);
+      const position = visible.indexOf(index);
       const next = event.key === 'ArrowRight' ?
-        (index + 1) % tabs.length : event.key === 'ArrowLeft' ?
-        (index + tabs.length - 1) % tabs.length : event.key === 'Home' ?
-        0 : event.key === 'End' ? tabs.length - 1 : null;
-      if (next === null) return;
+        visible[(position + 1) % visible.length] : event.key === 'ArrowLeft' ?
+        visible[(position + visible.length - 1) % visible.length] : event.key === 'Home' ?
+        visible[0] : event.key === 'End' ? visible[visible.length - 1] : null;
+      if (next == null) return;
       event.preventDefault();
       openCardsSubtab(next, true);
     });
