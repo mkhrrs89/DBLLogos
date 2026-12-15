@@ -273,6 +273,17 @@
   let marketProfiles = new Map();
   let archive1968 = null, currentPortraits = new Map();
   let archive1969 = null, topps69Pool = [], topps69ById = new Map();
+  // Browsing a saved issue does not require rescanning the league. Keep its
+  // visibility separate from the verified, live pack/market catalog.
+  let observedLeagueSeason = null;
+  function topps69Visible() {
+    return observedLeagueSeason !== null ? observedLeagueSeason >= 1969 :
+      Boolean(archive1969?.cards?.length);
+  }
+  function topps69BrowseCatalog() {
+    if (!topps69Visible()) return [];
+    return topps69Pool.length ? topps69Pool : (archive1969?.cards || []);
+  }
   let collection = new Map(), packs = 0, collectionLoaded = false;
   let marketTaken = new Set(), trading = false;
   let packSources = {}, mergingCollection = false, deletingCards = false;
@@ -2023,6 +2034,12 @@
       if (!current()) return;
       const season = integer(attrs.season);
       if (season === null) throw Error('League season is unavailable.');
+      const previouslyVisible69 = topps69Visible();
+      observedLeagueSeason = season;
+      // First-time release (or an older file) can be reflected as soon as
+      // attributes arrive, before reading teams and thousands of players.
+      if (topps69Visible() !== previouslyVisible69)
+        notify({type:'topps69-visibility'});
       const teams = new Map();
       const availableLogos = new Map();
       await reader.forEachTopLevelArrayItem(file, 'teams', team => {
@@ -2299,6 +2316,7 @@
     undergroundById = new Map();
     teamLogos = new Map();
     activeSeason = null;
+    observedLeagueSeason = null;
     scanning = false;
     problem = '';
     notify();
@@ -2580,7 +2598,7 @@
     },
     // All eligible 1968 Topps player and uniform editions, independently
     // collected from Series 0 and unaffected by Series 0 OVR floors.
-    get checklistTopps69(){return topps69Pool.map(c=>({...c,franchiseTid:c.tid,peak:c.ovr}));},
+    get checklistTopps69(){return topps69BrowseCatalog().map(c=>({...c,franchiseTid:c.tid,peak:c.ovr}));},
     get checklistTopps() {
       return [...toppsPlayerPool, ...toppsUniformPool].map(c => ({
         id: c.id, pid: c.pid, tid: c.tid,
@@ -2686,7 +2704,8 @@
       return {
         hasFile: !!currentFile, loading: scanning,
         ready: collectionLoaded, poolSize: pool.length,
-        topps69PoolSize:topps69Pool.length,topps69UniformPoolSize:topps69Pool.filter(c=>c.type==='topps-1969-uniform').length,topps69Available:activeSeason!==null&&activeSeason>=1969,
+        topps69PoolSize:topps69Pool.length,topps69UniformPoolSize:topps69Pool.filter(c=>c.type==='topps-1969-uniform').length,topps69Available:topps69Visible(),
+        topps69PackReady:!!poolFile&&poolFile===currentFile&&activeSeason!==null&&activeSeason>=1969&&topps69Pool.length>0,
         toppsPoolSize: toppsById.size, backgroundTestPoolSize: backgroundTestPool.length,
         undergroundPoolSize: undergroundBasePool.length,
         undergroundNicknamePoolSize: undergroundNicknamePool.length,
