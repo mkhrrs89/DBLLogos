@@ -61,7 +61,7 @@
       return;
     }
     // Keep the drawer and hamburger accessible while preventing background taps/focus.
-    const nodes = document.querySelectorAll('.page > :not(#mainNavigation):not(#mobileNavBackdrop), .topbar-actions');
+    const nodes = document.querySelectorAll('.page > :not(#mainNavigation):not(#mobileNavBackdrop), .topbar-actions, #headerNewLeagueFileBtn');
     for (const node of nodes) {
       previousInert.set(node, node.inert);
       node.inert = true;
