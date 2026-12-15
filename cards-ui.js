@@ -291,12 +291,32 @@
       ? 'scaleX(' + (available / natural).toFixed(5) + ')'
       : '';
   }
+  // The 1969 pennant has two independently fitted lines. Measure intrinsic
+  // layout widths, not transformed bounds, so flips/zoom cannot affect fit.
+  function fitTopps69Name(name) {
+    const glyphs = name.querySelector('.dbl-topps69-name-glyphs');
+    if (!glyphs || name.clientWidth <= 0) return;
+    const natural = Math.max(glyphs.scrollWidth || 0, glyphs.offsetWidth || 0);
+    if (natural <= 0) return;
+    // Leave one pixel for rounding and the pennant's inner border.
+    const available = Math.max(1, name.clientWidth - 1);
+    glyphs.style.transform = natural > available
+      ? 'scaleX(' + (available / natural).toFixed(6) + ')'
+      : '';
+  }
+  function topps69NameLine(tag, cls, text) {
+    const line = make(tag, cls);
+    line.appendChild(make('span', 'dbl-topps69-name-glyphs', text));
+    return line;
+  }
   function fitCardNames(root) {
     if (!root) return;
     for (const name of root.querySelectorAll?.('.dbl-cards-name') || [])
       fitName(name);
     for (const name of root.querySelectorAll?.('.dbl-topps-uniform-fit-name') || [])
       fitUniformName(name);
+    for (const name of root.querySelectorAll?.('.dbl-topps69-first, .dbl-topps69-last') || [])
+      fitTopps69Name(name);
     for (const name of root.querySelectorAll?.('.dbl-nickname-billboard-type') || [])
       fitNickname(name);
     for (const masthead of root.querySelectorAll?.('.dbl-cards-team-season-masthead') || [])
@@ -704,7 +724,7 @@
     const flag=make('span','dbl-topps69-flag');
     flag.style.setProperty('--flag-color',secondary);flag.style.color=ink(secondary);
     const names=make('span','dbl-topps69-names');
-    names.append(make('span','dbl-topps69-first',card.firstName||''),make('strong','dbl-topps69-last',card.lastName||card.name));
+    names.append(topps69NameLine('span','dbl-topps69-first',card.firstName||''),topps69NameLine('strong','dbl-topps69-last',card.lastName||card.name));
     flag.appendChild(names);bar.append(pos,flag);
     if(card.rookie)bar.appendChild(make('span','dbl-topps69-rookie','R'));
     face.append(bar,make('span','dbl-topps69-footer',(card.teamName||card.team||'DBL')+(card.jersey?' | #'+card.jersey:'')));
@@ -879,7 +899,7 @@
     const region=card.region||parts.slice(0,-1).join(' ');
     const nickname=card.nickname||parts[parts.length-1];
     const names=make('span','dbl-topps69-names');
-    names.append(make('span','dbl-topps69-first',region),make('strong','dbl-topps69-last',nickname));
+    names.append(topps69NameLine('span','dbl-topps69-first',region),topps69NameLine('strong','dbl-topps69-last',nickname));
     flag.appendChild(names);bar.append(side,flag);
     front.append(bar,make('span','dbl-topps69-footer','1969 UNIFORM CARD'));
     return front;
@@ -3483,10 +3503,14 @@
     nameResizeObserver.observe(packStage);
     nameResizeObserver.observe(marketGrid);
     nameResizeObserver.observe(checklistList);
-  } else {
-    window.addEventListener('resize', scheduleNameFit);
   }
+  // Always refit after viewport changes, even with ResizeObserver: rotation
+  // can alter card columns/container units without changing a grid's width.
+  window.addEventListener('resize', scheduleNameFit);
+  window.addEventListener('orientationchange', scheduleNameFit);
+  window.screen?.orientation?.addEventListener?.('change', scheduleNameFit);
   document.fonts?.ready?.then(scheduleNameFit);
+  document.fonts?.addEventListener?.('loadingdone', scheduleNameFit);
   // Synchronously fit only the enlarged card before its zoom begins.
   // The rest of the binder is measured after closing, off the animation path.
   window.addEventListener('dbl:card-lightbox-open', fitLightboxNames);
