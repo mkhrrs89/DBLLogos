@@ -545,7 +545,10 @@
     [1960, 1965, '1960-1965.jpg'],
     [1966, 1966, '1966.jpg'],
     [1967, 1967, '1967.jpg'],
-    [1968, 1968, '1968.jpg']
+    [1968, 1968, '1968.jpg'],
+    // No dedicated 1969 stock portrait exists yet; use the newest available
+    // period portrait, including on Topps player cards and broken-photo fallbacks.
+    [1969, 1969, '1968.jpg']
   ];
   function genericPhotoFor(card) {
     const year = Number(card?.era); // Stock year, or the card's peak OVR season.
