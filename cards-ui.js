@@ -1503,8 +1503,10 @@
         back.appendChild(make('span', 'dbl-topps-preview-subtitle', year === '1969' ? 'PLAYER ISSUE' : 'TEST ISSUE'));
         return back;
       }
+      const heritage = !isBackgroundTest(card);
+      if (heritage) back.classList.add('dbl-heritage-sealed-back');
       back.appendChild(make('span', 'dbl-cards-back-logo', 'DBL'));
-      back.appendChild(make('span', 'dbl-cards-back-ornament', '✦'));
+      back.appendChild(make('span', 'dbl-cards-back-ornament', heritage ? '▲' : '✦'));
       back.appendChild(make('strong', 'dbl-cards-back-sealed-series',
         isBackgroundTest(card) ? 'BACKGROUND TEST' :
         card.type === 'topps-1969-player' ? '1969 TOPPS' :
@@ -2285,6 +2287,18 @@
     const pack = make(sealedCard ? 'span' : 'div', 'dbl-cards-pack' +
       (tearing ? ' is-ripping' : '') + (sealedCard ? ' is-card-wrapper' : ''));
     pack.dataset.packType = type;
+    if (type === 'mixed') {
+      // Use the identical live sealed face already shown in All Collections.
+      // The wrapper keeps its original tear animation and pack-opening flow.
+      const cover = make('span', 'dbl-cards-card is-sealed dbl-heritage-pack-cover');
+      cover.setAttribute('aria-hidden', 'true');
+      const inner = make('span', 'dbl-cards-inner');
+      inner.appendChild(backOf({series: 0}, true));
+      cover.appendChild(inner);
+      pack.appendChild(cover);
+      pack.appendChild(make('span', 'dbl-cards-pack-tear'));
+      return pack;
+    }
     pack.appendChild(make('span', 'dbl-cards-pack-crest',
       underground ? 'DBL / FREE PRESS' : background ? 'DBL / EXPERIMENT' : topps69?'DBL / 1969':topps ? 'DBL / 1968' : 'DBL / 1916'));
     pack.appendChild(make('strong', 'dbl-cards-pack-name',
