@@ -360,7 +360,7 @@
             <button id="cardsCollectionTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsCollectionView" tabindex="-1">My Collection</button>
             <button id="cardsMarketTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsMarketView" tabindex="-1">Market</button>
             <button id="cardsAllCollectionsTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsAllCollectionsView" tabindex="-1">All Collections</button>
-            <button id="cardsChecklistTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsChecklistView" tabindex="-1">Checklist</button>
+            <button id="cardsChecklistTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsChecklistView" tabindex="-1" hidden style="display:none">Checklist</button>
             <button id="cardsBackgroundTestTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsBackgroundTestView" tabindex="-1">Background Test</button>
           </nav>
 
@@ -661,8 +661,9 @@
             <div id="cardsAllCollectionsGrid" class="dbl-cards-series-gallery" aria-label="Available card collections"></div>
           </section>
 
-          <section id="cardsChecklistView" class="dbl-cards-checklist" role="tabpanel" aria-labelledby="cardsChecklistTab" hidden>
+          <section id="cardsChecklistView" class="dbl-cards-checklist" role="tabpanel" aria-labelledby="cardsAllCollectionsTab" hidden>
             <header class="dbl-cards-checklist-heading">
+              <button id="cardsChecklistBack" class="dbl-cards-transfer-button" type="button">← All Collections</button>
               <h3>Card Checklist</h3>
               <p id="cardsChecklistSeriesContext" class="dbl-cards-series-context">Heritage · Original collection</p>
               <p id="cardsChecklistDescription">Every obtainable player edition and historical team-season insert in your uploaded league archive. Cards check off automatically when collected.</p>
@@ -1718,7 +1719,7 @@
     <script src="./cards-pack-limits.js?v=20261202-topps69-v1"></script>
     <script src="./cards-lightbox.js?v=20261202-auto-editor-v1"></script>
     <script src="./cards-underground-ui.js?v=20261206-one-line-names-v1"></script>
-    <script src="./cards-ui.js?v=20261215-hide-background-binder-v1"></script>
+    <script src="./cards-ui.js?v=20261215-checklist-drilldown-v1"></script>
     <!-- Internal 1969 card builder; intentionally has no automatic or public activation. -->
     <script src="./topps-1970.js?v=20261119-prelaunch-1970-v1"></script>
     <script src="./cards-background-test.js?v=20261117-white-uniform-guard"></script>
