@@ -104,8 +104,8 @@
   const CARD_COLLECTIONS = [
     {
       series: 0,
-      name: 'Series 0',
-      subtitle: 'Original FLAGSHIP set',
+      name: 'Heritage',
+      subtitle: 'The original DBL collection',
       establishedIrl: 'Nov 9, 2026',
       establishedInGame: '1968'
     },
@@ -435,7 +435,7 @@
   function showPackQuota(quota) {
     const label = packType === 'underground-1968' ? '1968 Underground' :
       packType === 'topps-1968' ? '1968 Topps' :
-      packType === 'background-test' ? 'Background Test' : 'Legacy Mixed';
+      packType === 'background-test' ? 'Background Test' : 'Heritage Mixed';
     if (packResetTimer !== null) {
       window.clearTimeout(packResetTimer);
       packResetTimer = null;
@@ -1094,7 +1094,7 @@
   function series0Masthead(back, descriptor) {
     const row = make('span', 'dbl-series0-masthead');
     row.appendChild(make('strong', 'dbl-series0-brand', 'DBL'));
-    row.appendChild(make('span', 'dbl-series0-issue', 'SERIES 0 · ' + descriptor));
+    row.appendChild(make('span', 'dbl-series0-issue', 'HERITAGE · ' + descriptor));
     back.appendChild(row);
   }
   function series0Metric(parent, value, label) {
@@ -1391,7 +1391,7 @@
     back.appendChild(make('strong','dbl-moment-title',card.name));
     back.appendChild(make('span','dbl-moment-date',card.date));
     back.appendChild(make('span','dbl-moment-story',card.story));
-    back.appendChild(make('span','dbl-moment-imprint','SERIES 0 · LEAGUE ARCHIVE'));
+    back.appendChild(make('span','dbl-moment-imprint','HERITAGE · LEAGUE ARCHIVE'));
     back.appendChild(favoriteAction(card));
     return back;
   }
@@ -1408,7 +1408,7 @@
     // FLAGSHIP and the peak-rating season stack in the top-left.
     const heading = make('span', 'dbl-cards-front-top');
     const edition = tierMap[card.rarity];
-    heading.appendChild(make('strong', 'dbl-cards-flagship', 'FLAGSHIP'));
+    heading.appendChild(make('strong', 'dbl-cards-flagship', 'HERITAGE'));
     const issue = make('span', 'dbl-cards-issue');
     issue.appendChild(make('span', 'dbl-cards-year', card.era ?? 'ARCHIVE'));
     heading.appendChild(issue);
@@ -1508,7 +1508,7 @@
       back.appendChild(make('strong', 'dbl-cards-back-sealed-series',
         isBackgroundTest(card) ? 'BACKGROUND TEST' :
         card.type === 'topps-1969-player' ? '1969 TOPPS' :
-        (isToppsPlayer(card) || isToppsUniform(card)) ? '1968 TOPPS' : 'SERIES 0'));
+        (isToppsPlayer(card) || isToppsUniform(card)) ? '1968 TOPPS' : 'HERITAGE'));
       back.appendChild(make('span', 'dbl-cards-back-small', 'LEGENDS NEVER FADE'));
       back.appendChild(make('span', 'dbl-cards-back-tap', 'TAP TO REVEAL'));
       return back;
@@ -1575,7 +1575,7 @@
       editionLine.appendChild(make('span', 'dbl-series0-serial',
         'NO. ' + numberedCardSerial(card, edition?.mythical ? 100 : 500)));
     back.appendChild(editionLine);
-    series0Footer(back, 'DBL · FLAGSHIP COLLECTION');
+    series0Footer(back, 'DBL · HERITAGE COLLECTION');
     back.appendChild(make('span', 'dbl-cards-foil'));
     back.appendChild(favoriteAction(card));
     return back;
@@ -2288,14 +2288,14 @@
     pack.appendChild(make('span', 'dbl-cards-pack-crest',
       underground ? 'DBL / FREE PRESS' : background ? 'DBL / EXPERIMENT' : topps69?'DBL / 1969':topps ? 'DBL / 1968' : 'DBL / 1916'));
     pack.appendChild(make('strong', 'dbl-cards-pack-name',
-      underground ? 'UNDERGROUND' : background ? 'MASK' : topps ? 'TOPPS' : 'LEGACY'));
+      underground ? 'UNDERGROUND' : background ? 'MASK' : topps ? 'TOPPS' : 'HERITAGE'));
     pack.appendChild(make('span', 'dbl-cards-pack-shape',
       underground ? '✿' : background ? '02' : topps69?'69':topps ? '68' : '◇'));
     pack.appendChild(make('span', 'dbl-cards-pack-series',
       underground ? '1968 · THE UNDERGROUND' :
       background ? 'SERIES 2 · BACKGROUND TEST' :
         topps69?'1969 · PLAYER ISSUE':topps ? '1968 · TEST ISSUE' :
-        'SERIES ' + api.currentSeries + ' · THE COLLECTOR SERIES'));
+        'HERITAGE · THE COLLECTOR SERIES'));
     pack.appendChild(make('span', 'dbl-cards-pack-guarantee',
       sealedCard ? 'TAP TO REVEAL' : underground ? '5 CARDS · 20% HEADLINERS!' :
       background ? '5 CARDS · CURRENT OVR 50+' :
@@ -3085,7 +3085,7 @@
     const topps = activeChecklistSeries === 1, underground = activeChecklistSeries === 3;
     checklistSeriesContext.textContent = topps69?'Topps 1969 · Player issue':underground
       ? '1968 Underground · Free Press Issue' : topps
-        ? '1968 Topps · Test Issue' : 'Series 0 · Original FLAGSHIP set';
+        ? '1968 Topps · Test Issue' : 'Heritage · Original collection';
     checklistDescription.textContent = topps69?'Every eligible 1969 player, including rookies, plus home and away uniform inserts.':underground
       ? 'Every eligible 1968 player as a psychedelic base card and a Headliners! insert, plus selected They Call Him… nickname cards.' : topps
       ? 'Every 1968-active player, including rookies, and home/away uniform inserts from the uploaded league archive.'
