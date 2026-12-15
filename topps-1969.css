@@ -8,8 +8,19 @@
 .dbl-topps69-flag{position:relative;isolation:isolate;min-width:0;display:flex;align-items:center;padding:1% 21% 1% 3%;background:#111;clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);}
 .dbl-topps69-flag::before{content:"";position:absolute;inset:1px;background:var(--flag-color);clip-path:polygon(0 0,100% 0,82% 50%,100% 100%,0 100%);z-index:-1;}
 .dbl-topps69-names{display:flex;flex-direction:column;min-width:0;width:100%;text-align:left;text-transform:uppercase;line-height:1;}
-.dbl-topps69-first{font:400 6cqw/1 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.dbl-topps69-last{font:900 condensed 10cqw/.95 'Arial Narrow','Roboto Condensed',Arial,sans-serif;letter-spacing:-.045em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.dbl-topps69-first{font:400 6cqw/1 Arial,sans-serif;}
+.dbl-topps69-last{font:900 condensed 10cqw/.95 'Arial Narrow','Roboto Condensed',Arial,sans-serif;letter-spacing:-.045em;}
+/* Keep each name line at the usable width of the pennant, but let the
+   inner lettering retain its natural width for precise scaleX fitting. */
+.dbl-topps69-first,.dbl-topps69-last{
+  display:block;width:100%;min-width:0;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:clip;
+}
+.dbl-topps69-name-glyphs{
+  display:block;width:max-content;max-width:none;
+  white-space:nowrap;font:inherit;letter-spacing:inherit;
+  transform-origin:left center;
+}
 .dbl-topps69-rookie{position:absolute;right:0;top:50%;transform:translateY(-50%);font:400 9cqw/1 Arial,sans-serif;color:#111;}
 .dbl-topps69-footer{display:flex;align-items:center;justify-content:center;text-transform:uppercase;font:400 5cqw/1 Arial,sans-serif;white-space:nowrap;overflow:hidden;}
 #cardsTopps69PackType[hidden],[data-topps69-gate][hidden]{display:none!important;}
