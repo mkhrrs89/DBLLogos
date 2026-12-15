@@ -67,6 +67,9 @@
         display: none;
       }
 
+      /* Keep the legacy clear target and status nodes for existing file handlers,
+         but expose the clear-file UI only inside Settings. */
+      #leagueControlsPanel,
       .controls-panel .upload-block .hint,
       .controls-panel .status-grid,
       #statusMessage,
@@ -279,12 +282,6 @@
               <input id="homeNotesImportFile" class="visually-hidden-file-input" type="file" accept=".json,.txt,application/json,text/plain" />
             </div>
             <p id="homeNotesStatus" class="home-notes-status" role="status" aria-live="polite"></p>
-          </section>
-          <section class="panel home-file-upload" aria-label="Loaded league file">
-            <div class="upload-block">
-              <button id="homeClearLeagueFileBtn" class="action-btn" type="button">Clear loaded file</button>
-            </div>
-            <p id="homeLeagueFileStatus" class="home-file-upload-status" aria-live="polite">No league file loaded.</p>
           </section>
           <section id="homeMajorEvents" class="panel home-major-events"
             aria-label="Major events since the previous league file" hidden>
@@ -1577,6 +1574,13 @@
           <div class="settings-header">
             <h2>Settings</h2>
           </div>
+
+          <section class="panel home-file-upload" aria-label="Loaded league file">
+            <div class="upload-block">
+              <button id="homeClearLeagueFileBtn" class="action-btn" type="button">Clear loaded file</button>
+            </div>
+            <p id="homeLeagueFileStatus" class="home-file-upload-status" aria-live="polite">No league file loaded.</p>
+          </section>
 
           <div class="settings-section">
             <div class="settings-section-heading">
