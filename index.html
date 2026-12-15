@@ -13,7 +13,7 @@
         document.documentElement.dataset.theme = 'orange';
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261215-header-icons-v1" />
+    <link rel="stylesheet" href="./styles.css?v=20261215-global-new-file-v1" />
     <link rel="stylesheet" href="./bar-chart-race.css?v=20261123-race-fixed-places-v4" />
     <link rel="stylesheet" href="./home.css?v=20261204-franchise-records-v1" />
     <link rel="stylesheet" href="./home-major-events.css?v=20261119-midseason-major-v1" />
@@ -152,6 +152,10 @@
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
           <h1>ZenGM Companion</h1>
+          <button id="headerNewLeagueFileBtn" class="dbl-header-new-file" type="button"
+            aria-label="New File — upload a league game file" title="Upload a new league file (.json or .json.gz)">New File</button>
+          <input id="leagueFile" class="visually-hidden-file-input" type="file" tabindex="-1"
+            aria-hidden="true" accept=".json,.gz,.json.gz,application/json,application/gzip" />
         </div>
         <div class="topbar-actions">
           <button id="addShortcutBtn" class="topbar-randomize dbl-add-shortcut dbl-topbar-icon" type="button"
@@ -276,11 +280,8 @@
             </div>
             <p id="homeNotesStatus" class="home-notes-status" role="status" aria-live="polite"></p>
           </section>
-          <section class="panel home-file-upload" aria-label="Upload a league file">
+          <section class="panel home-file-upload" aria-label="Loaded league file">
             <div class="upload-block">
-              <input id="homeLeagueFile" class="file-input" type="file"
-                data-league-file-input aria-label="Upload league file from Home"
-                accept=".json,.gz,.json.gz,application/json,application/gzip" />
               <button id="homeClearLeagueFileBtn" class="action-btn" type="button">Clear loaded file</button>
             </div>
             <p id="homeLeagueFileStatus" class="home-file-upload-status" aria-live="polite">No league file loaded.</p>
@@ -905,13 +906,6 @@
 
         <section id="leagueControlsPanel" class="panel controls-panel" hidden>
           <div class="upload-block">
-            <input
-              id="leagueFile"
-              class="file-input"
-              type="file"
-              aria-label="League file"
-              accept=".json,.gz,.json.gz,application/json,application/gzip"
-            />
             <p class="hint">Supports plain JSON exports and <code>.json.gz</code> files.</p>
             <button id="clearLeagueFileBtn" class="action-btn" type="button">Clear loaded file</button>
           </div>
@@ -1711,7 +1705,7 @@
     <script src="./home-season-preview.js?v=20261106-home-team-badges"></script>
     <script src="./home-major-events.js?v=20261119-midseason-major-v1"></script>
     <script src="./home-updates.js?v=20261119-midseason-major-v1"></script>
-    <script src="./home-file-upload.js?v=20261103-home-upload"></script>
+    <script src="./home-file-upload.js?v=20261215-global-new-file-v1"></script>
     <script src="./cards-market.js?v=20261208-uniform69-v1"></script>
     <script src="./cards-underground-nicknames.js?v=20261204-nineteen-nicknames-v1"></script>
     <script src="./cards-moments.js?v=20261202-indiana-wheelers-v3"></script>
@@ -1760,7 +1754,7 @@
     <script src="./encyclopedia-portraits.js?v=20261210-v1"></script>
     <script src="./encyclopedia-layout.js?v=20261211-v2"></script>
     <script src="./encyclopedia.js?v=20261211-modular-v2"></script>
-    <script src="./tab-router.js?v=20261210-encyclopedia-v1"></script>
+    <script src="./tab-router.js?v=20261215-global-new-file-v1"></script>
     <script src="./bar-chart-race.js?v=20261206-contract-values-v2"></script>
     <script src="./best-groups.js?v=20261204-v2"></script>
     <script src="./shortcuts.js?v=20261215-header-icons-v1"></script>
