@@ -76,9 +76,10 @@
     const saved = page && pinned.some(entry => itemKey(entry) === itemKey(page));
     button.disabled = !page;
     button.setAttribute('aria-pressed', String(Boolean(saved)));
-    button.textContent = saved ? '★ Remove shortcut' : '☆ Add as shortcut';
+    button.textContent = saved ? '★' : '☆';
     button.title = !page ? 'Open a page to pin it' :
       (saved ? 'Remove ' : 'Add ') + itemName(page) + (saved ? ' from' : ' to') + ' Shortcuts';
+    button.setAttribute('aria-label', button.title);
     folder.classList.toggle('has-pinned-current', Boolean(saved));
   }
   function goTo(entry) {
@@ -97,7 +98,7 @@
     if (!pinned.length) {
       const empty = document.createElement('p');
       empty.className = 'dbl-shortcuts-empty';
-      empty.textContent = 'No shortcuts yet. Open a page and tap Add as shortcut.';
+      empty.textContent = 'No shortcuts yet. Open a page and tap the star.';
       menu.appendChild(empty);
     }
     for (const entry of pinned) {
