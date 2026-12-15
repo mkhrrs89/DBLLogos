@@ -5165,34 +5165,32 @@
 }
 
 
-/* Heritage packs display the exact same cream sealed face as the collection
-   browser. Only the wrapper's opening animation is separate from the card. */
-.dbl-cards-pack[data-pack-type="mixed"] {
+/* Heritage and Topps wrappers display their actual sealed cardbacks.
+   The dotted tear line is on the wrapper only, including before opening. */
+.dbl-cards-pack:is([data-pack-type="mixed"],[data-pack-type="topps-1968"],[data-pack-type="topps-1969"]) {
   aspect-ratio: .70;
   background: transparent;
   border-radius: 0;
   box-shadow: 0 12px 25px rgba(0,0,0,.34);
   gap: 0;
 }
-.dbl-cards-pack[data-pack-type="mixed"]::after { content: none; }
-.dbl-cards-pack[data-pack-type="mixed"] > .dbl-heritage-pack-cover {
+.dbl-cards-pack:is([data-pack-type="mixed"],[data-pack-type="topps-1968"],[data-pack-type="topps-1969"])::after { content: none; }
+.dbl-cards-pack > .dbl-shared-pack-cover {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
 }
-.dbl-cards-pack[data-pack-type="mixed"] .dbl-heritage-sealed-back {
-  border: 0;
-}
-.dbl-cards-pack[data-pack-type="mixed"] .dbl-cards-back-tap { display: none; }
-.dbl-cards-pack[data-pack-type="mixed"] > .dbl-cards-pack-tear {
-  opacity: 0;
-  z-index: 3;
-  border-color: rgba(93,70,52,.5);
-}
-.dbl-cards-pack[data-pack-type="mixed"].is-ripping > .dbl-cards-pack-tear {
+.dbl-shared-pack-cover .dbl-heritage-sealed-back { border: 0; }
+.dbl-shared-pack-cover .dbl-cards-back-tap { display: none; }
+.dbl-cards-pack:is([data-pack-type="mixed"],[data-pack-type="topps-1968"],[data-pack-type="topps-1969"]) > .dbl-cards-pack-tear {
   opacity: 1;
+  z-index: 3;
+  border-top: 2px dashed rgba(93,70,52,.5);
+}
+.dbl-cards-pack:is([data-pack-type="topps-1968"],[data-pack-type="topps-1969"]) > .dbl-cards-pack-tear {
+  border-color: rgba(30,35,42,.45);
 }
 /* The same triangle and scale on the wrapper, cover and unrevealed card. */
 .dbl-heritage-sealed-back .dbl-cards-back-ornament {
