@@ -34,7 +34,6 @@
   const toppsPackType = document.getElementById('cardsToppsPackType');
   const topps69PackType=document.getElementById('cardsTopps69PackType');
   const undergroundPackType = document.getElementById('cardsUndergroundPackType');
-  const backgroundPackType = document.getElementById('cardsBackgroundPackType');
   const order = document.getElementById('cardsSort');
   const loadMore = document.getElementById('cardsShowMoreBtn');
   const clearBtn = document.getElementById('cardsClearCollectionBtn');
@@ -84,7 +83,7 @@
       !selectVisibleBtn || !deselectAllBtn || !deleteSelectedBtn ||
       !cancelSelectionBtn || !selectionFeedback ||
       !search || !rarityFilter || !teamFilter ||
-      !favoritesFilter || !mixedPackType || !toppsPackType || !undergroundPackType || !psychedelic || !backgroundPackType || !order || !loadMore ||
+      !favoritesFilter || !mixedPackType || !toppsPackType || !undergroundPackType || !psychedelic || !order || !loadMore ||
       !clearBtn || !exportBtn || !mergeBtn || !mergeFile || !mergeFeedback ||
       !allCollectionsGrid || !marketGrid || !marketStatus || !marketOverlay ||
       !marketModalTitle || !marketModalIntro || !marketWantValue || !marketGiveValue ||
@@ -435,7 +434,7 @@
   function showPackQuota(quota) {
     const label = packType === 'underground-1968' ? '1968 Underground' :
       packType === 'topps-1968' ? '1968 Topps' :
-      packType === 'background-test' ? 'Background Test' : 'Heritage Mixed';
+      packType === 'background-test' ? 'Background Test' : 'Heritage';
     if (packResetTimer !== null) {
       window.clearTimeout(packResetTimer);
       packResetTimer = null;
@@ -516,16 +515,13 @@
     mixedPackType.classList.toggle('is-selected', packType === 'mixed');
     toppsPackType.classList.toggle('is-selected', packType === 'topps-1968');
     undergroundPackType.classList.toggle('is-selected', packType === 'underground-1968');
-    backgroundPackType.classList.toggle('is-selected', packType === 'background-test');
     mixedPackType.setAttribute('aria-pressed', String(packType === 'mixed'));
     toppsPackType.setAttribute('aria-pressed', String(packType === 'topps-1968'));
     undergroundPackType.setAttribute('aria-pressed', String(packType === 'underground-1968'));
-    backgroundPackType.setAttribute('aria-pressed', String(packType === 'background-test'));
     mixedPackType.disabled = busy;
     toppsPackType.disabled = busy;
     topps69PackType.disabled=busy||!show69;topps69PackType.classList.toggle('is-selected',packType==='topps-1969');topps69PackType.setAttribute('aria-pressed',String(packType==='topps-1969'));
     undergroundPackType.disabled = busy;
-    backgroundPackType.disabled = busy;
   }
   // GitHub-hosted archival portraits for players without an export photo.
   // These are display-only: never store an era placeholder in saved cards.
@@ -3599,7 +3595,6 @@
   toppsPackType.addEventListener('click', () => choosePackType('topps-1968'));
   topps69PackType.addEventListener('click',()=>{if(api.status.topps69Available)choosePackType('topps-1969');});
   undergroundPackType.addEventListener('click', () => choosePackType('underground-1968'));
-  backgroundPackType.addEventListener('click', () => choosePackType('background-test'));
   openBtn.addEventListener('click', openPack);
   // A second browser tab can use packs; refresh the displayed count when
   // shared browser storage changes, or the device wakes from sleep.
