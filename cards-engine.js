@@ -318,13 +318,20 @@
       const tid=integer(row.tid),uniform=str(row.uniform).toLowerCase();
       if(row.rarity!==TOPPS69_UNIFORM.id||row.series!==TOPPS69_SERIES||integer(row.era)!==1969||row.autograph===true||tid===null||tid<0||!['home','away'].includes(uniform)||!Number.isInteger(count)||count<0||count>1000000)return null;
       const teamName=str(row.teamName)||'Unknown team';
-      return {id:'topps:1969:uniform:'+tid+':'+uniform,type:'topps-1969-uniform',rarity:TOPPS69_UNIFORM.id,series:TOPPS69_SERIES,era:1969,tid,uniform,count,sourceCounts:origins,favorite:row.favorite===true,lastAddedAt:acquisitionTime(row.lastAddedAt),name:teamName+' · '+uniform.toUpperCase(),team:str(row.team)||'DBL',teamName,franchiseName:str(row.franchiseName)||teamName,region:str(row.region),nickname:str(row.nickname),teamLogo:photoUrl(row.teamLogo,true),primaryColor:cardColor(row.primaryColor,'#333333'),secondaryColor:cardColor(row.secondaryColor,'#ffffff'),uniformImage:photoUrl(row.uniformImage,true)};
+      return {id:'topps:1969:uniform:'+tid+':'+uniform,type:'topps-1969-uniform',rarity:TOPPS69_UNIFORM.id,series:TOPPS69_SERIES,era:1969,tid,uniform,count,sourceCounts:origins,favorite:row.favorite===true,lastAddedAt:acquisitionTime(row.lastAddedAt),name:teamName+' · '+uniform.toUpperCase(),team:str(row.team)||'DBL',teamName,franchiseName:str(row.franchiseName)||teamName,region:str(row.region),nickname:str(row.nickname),teamLogo:photoUrl(row.teamLogo,true),primaryColor:cardColor(row.primaryColor,'#333333'),secondaryColor:cardColor(row.secondaryColor,'#ffffff'),tertiaryColor:cardColor(row.tertiaryColor,''),uniformImage:photoUrl(row.uniformImage,true)};
     }
     const pid=integer(row?.pid),tid=integer(row?.tid);
     if(row?.type!=='topps-1969-player'||row.rarity!==TOPPS69.id||row.series!==TOPPS69_SERIES||integer(row.era)!==1969||row.autograph===true||pid===null||pid<0||tid===null||tid<0||!Number.isInteger(count)||count<0||count>1000000)return null;
     return {id:'topps:1969:player:'+pid,type:'topps-1969-player',rarity:TOPPS69.id,series:TOPPS69_SERIES,era:1969,pid,tid,count,sourceCounts:origins,favorite:row.favorite===true,lastAddedAt:acquisitionTime(row.lastAddedAt),
       name:str(row.name)||'Unknown player',firstName:str(row.firstName),lastName:str(row.lastName),team:str(row.team)||'DBL',teamName:str(row.teamName)||'Unknown team',franchiseName:str(row.franchiseName)||str(row.teamName),teamLogo:photoUrl(row.teamLogo,true),
-      primaryColor:cardColor(row.primaryColor,'#333333'),secondaryColor:cardColor(row.secondaryColor,'#ffffff'),jersey:/^\d{1,3}$/.test(String(row.jersey??''))?String(row.jersey):'',pos:str(row.pos)||'—',rookie:row.rookie===true,draftPick:integer(row.draftPick),draftYear:integer(row.draftYear),college:str(row.college),ovr:number(row.ovr),gp:number(row.gp),ppg:number(row.ppg),rpg:number(row.rpg),apg:number(row.apg),photo:photoUrl(row.photo,true)};
+      primaryColor:cardColor(row.primaryColor,'#333333'),secondaryColor:cardColor(row.secondaryColor,'#ffffff'),tertiaryColor:cardColor(row.tertiaryColor,''),jersey:/^\d{1,3}$/.test(String(row.jersey??''))?String(row.jersey):'',pos:str(row.pos)||'—',rookie:row.rookie===true,draftPick:integer(row.draftPick),draftYear:integer(row.draftYear),college:str(row.college),ovr:number(row.ovr),gp:number(row.gp),ppg:number(row.ppg),rpg:number(row.rpg),apg:number(row.apg),photo:photoUrl(row.photo,true)};
+  }
+  // Keep vintage colors tied to the issued team, not later rebrands.
+  function team69Tertiary(team, season) {
+    if (!team) return '';
+    const hist = team.history.filter(row=>integer(row.season)<=1969).slice(-1)[0];
+    return (season===1969 ? cardColor(team.colors?.[2],'') : '') ||
+      cardColor(hist?.colors?.[2],'');
   }
   function build69(player,season,teams) {
     if(season<1969)return null;
@@ -345,7 +352,7 @@
     const stats=rows.filter(s=>integer(s.tid)===tid);
     const sum=k=>stats.reduce((a,s)=>a+(number(s[k])||0),0);
     const gp=sum('gp'),avg=n=>gp?Math.round(n/gp*10)/10:0;
-    return normalize69({type:'topps-1969-player',rarity:TOPPS69.id,series:TOPPS69_SERIES,era:1969,pid,tid,name:nameOf(player),firstName:str(player.firstName),lastName:str(player.lastName),team:historical.abbrev,teamName:historical.name,franchiseName:historical.name,teamLogo:historical.logo,primaryColor:colors[0],secondaryColor:colors[1],pos:str(rating.pos)||str(player.pos),jersey:jerseyOf(player,1969,tid,season),rookie:!(player.stats||[]).some(s=>!s.playoffs&&integer(s.season)<1969&&number(s.gp)>0),draftPick:player.draft?.pick,draftYear:player.draft?.year,college:player.college,ovr:rating.ovr,gp,ppg:avg(sum('pts')),rpg:avg(sum('orb')+sum('drb')||sum('trb')),apg:avg(sum('ast')),photo:player.imgURL},1,{});
+    return normalize69({type:'topps-1969-player',rarity:TOPPS69.id,series:TOPPS69_SERIES,era:1969,pid,tid,name:nameOf(player),firstName:str(player.firstName),lastName:str(player.lastName),team:historical.abbrev,teamName:historical.name,franchiseName:historical.name,teamLogo:historical.logo,primaryColor:colors[0],secondaryColor:colors[1],tertiaryColor:team69Tertiary(team,season),pos:str(rating.pos)||str(player.pos),jersey:jerseyOf(player,1969,tid,season),rookie:!(player.stats||[]).some(s=>!s.playoffs&&integer(s.season)<1969&&number(s.gp)>0),draftPick:player.draft?.pick,draftYear:player.draft?.year,college:player.college,ovr:rating.ovr,gp,ppg:avg(sum('pts')),rpg:avg(sum('orb')+sum('drb')||sum('trb')),apg:avg(sum('ast')),photo:player.imgURL},1,{});
   }
   function build69Uniforms(teams,season,players) {
     if(season<1969)return [];
@@ -358,7 +365,7 @@
       const hist=team.history.filter(row=>integer(row.season)<=1969).slice(-1)[0];
       const colors=season===1969?(team.colors?.length?team.colors:hist?.colors):hist?.colors;
       for(const uniform of ['home','away']) {
-        const card=normalize69({type:'topps-1969-uniform',rarity:TOPPS69_UNIFORM.id,series:TOPPS69_SERIES,era:1969,tid,uniform,team:historical.abbrev,teamName:historical.name,franchiseName:historical.name,region:str(hist?.region)||team.region,nickname:str(hist?.name)||team.name,teamLogo:historical.logo,primaryColor:colors?.[0],secondaryColor:colors?.[1]},1,{});
+        const card=normalize69({type:'topps-1969-uniform',rarity:TOPPS69_UNIFORM.id,series:TOPPS69_SERIES,era:1969,tid,uniform,team:historical.abbrev,teamName:historical.name,franchiseName:historical.name,region:str(hist?.region)||team.region,nickname:str(hist?.name)||team.name,teamLogo:historical.logo,primaryColor:colors?.[0],secondaryColor:colors?.[1],tertiaryColor:team69Tertiary(team,season)},1,{});
         if(card)result.push(card);
       }
     }
@@ -374,6 +381,10 @@
   function update69(target,fresh) {
     if(!fresh)return false;
     let changed=false;
+    // Older backups omit tertiaryColor; do not erase a known color unless
+    // the player's issued team has actually changed.
+    const tertiary = fresh.tertiaryColor || (target.tid===fresh.tid ? target.tertiaryColor || '' : '');
+    if (target.tertiaryColor!==tertiary) {target.tertiaryColor=tertiary;changed=true;}
     for(const key of (target.type==='topps-1969-uniform'?['name','tid','team','teamName','franchiseName','teamLogo','primaryColor','secondaryColor','region','nickname','uniform','uniformImage']:['name','firstName','lastName','tid','team','teamName','franchiseName','teamLogo','primaryColor','secondaryColor','jersey','pos','rookie','draftPick','draftYear','college','ovr','gp','ppg','rpg','apg']))if(target[key]!==fresh[key]){target[key]=fresh[key];changed=true;}
     return changed;
   }
@@ -1222,6 +1233,11 @@
       const known=new Set(nextArchive69.cards.map(c=>c.id));
       const extra=[...(archive1969?.cards||[]),...(incoming.archive1969?.cards||[])].filter(c=>c.type==='topps-1969-uniform'&&!known.has(c.id)&&known.add(c.id));
       if(extra.length)nextArchive69={...nextArchive69,cards:[...nextArchive69.cards,...extra]};
+      const tertiaryByTeam=new Map([...(incoming.archive1969?.cards||[]),...(archive1969?.cards||[])]
+        .filter(c=>c.tertiaryColor).map(c=>[c.tid,c.tertiaryColor]));
+      if(nextArchive69.cards.some(c=>!c.tertiaryColor&&tertiaryByTeam.has(c.tid)))
+        nextArchive69={...nextArchive69,cards:nextArchive69.cards.map(c=>
+          !c.tertiaryColor&&tertiaryByTeam.has(c.tid)?{...c,tertiaryColor:tertiaryByTeam.get(c.tid)}:c)};
     }
     const multiplierPreview = incoming.playerValueMultipliers === null
       ? {added:0,updated:0,changed:false}
@@ -2231,6 +2247,15 @@
         const existing=new Set(archive1969.cards.map(c=>c.id));
         const additions=[...next69.values()].filter(c=>c.type==='topps-1969-uniform'&&!existing.has(c.id));
         if(additions.length)archive1969={...archive1969,cards:[...archive1969.cards,...additions]};
+      }
+      // Backfill the missing third ink on previously issued cards, including
+      // locked archives, without changing any other archived metadata.
+      if(season>=1969&&archive1969){
+        const colors69=new Map([...teams].map(([tid,team])=>[tid,team69Tertiary(team,season)]));
+        archive1969.cards=archive1969.cards.map(card=>{
+          const tertiaryColor=colors69.get(card.tid);
+          return !card.tertiaryColor&&tertiaryColor ? {...card,tertiaryColor} : card;
+        });
       }
       topps69Pool=season>=1969?(archive1969?.cards||[]):[];topps69ById=new Map(topps69Pool.map(c=>[c.id,c]));
       currentPortraits = nextPortraits;
