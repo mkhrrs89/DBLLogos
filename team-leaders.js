@@ -217,7 +217,7 @@
       loadedVersion = version;
       populateSelector();
       cachedPayload = {
-        version: 2,
+        version: 3,
         signature: fileSignature(file),
         franchises,
         leadersByTid: Object.fromEntries(leadersByTid),
@@ -328,8 +328,8 @@
     if (!rows.length) return null;
 
     const seasons = rows
-      .map((row) => Number(row?.season))
-      .filter(Number.isFinite);
+      .map((row) => readOptionalNumber(row?.season))
+      .filter(Number.isSafeInteger);
 
     return {
       pid: readOptionalNumber(player.pid),
@@ -338,6 +338,7 @@
       imgURL: normalizeImageUrl(player.imgURL),
       careerStart: seasons.length ? Math.min(...seasons) : null,
       careerEnd: seasons.length ? Math.max(...seasons) : null,
+      seasonsPlayed: new Set(seasons).size,
       gp: sumStat(rows, 'gp'),
       pts: sumStat(rows, 'pts'),
       trb: sumStat(rows, 'trb'),
@@ -364,6 +365,7 @@
           imgURL: player.imgURL,
           careerStart: player.careerStart,
           careerEnd: player.careerEnd,
+          seasonsPlayed: player.seasonsPlayed,
           gp: player.gp,
           value: player[stat.key],
         }));
@@ -482,7 +484,12 @@
       if (entry.pid !== null && entry.pid !== undefined) metaParts.push(`PID ${entry.pid}`);
       meta.textContent = metaParts.join(' · ');
 
-      copy.append(name, meta);
+      const tenure = document.createElement('span');
+      tenure.className = 'team-leader-tenure';
+      tenure.textContent = `${formatTotal(entry.seasonsPlayed)} ${entry.seasonsPlayed === 1 ? 'season' : 'seasons'} · ${formatTotal(entry.gp)} ${entry.gp === 1 ? 'game' : 'games'}`;
+      tenure.title = 'Regular-season games and distinct seasons played with this franchise';
+
+      copy.append(name, meta, tenure);
       details.appendChild(copy);
 
       const value = document.createElement('strong');
@@ -650,7 +657,7 @@
 
   function restoreAllFranchises(payload) {
     // A Cleveland-only cache cannot populate a complete selector.
-    if (payload?.version !== 2 || !Array.isArray(payload.franchises) ||
+    if (payload?.version !== 3 || !Array.isArray(payload.franchises) ||
         !payload.leadersByTid || !payload.franchises.length) return false;
     const teams = [], byTid = new Map();
     for (const raw of payload.franchises) {
@@ -676,7 +683,9 @@
 
     const normalized = {};
     for (const stat of STAT_DEFINITIONS) {
-      if (!Array.isArray(value[stat.key])) return null;
+      if (!Array.isArray(value[stat.key]) || value[stat.key].some(entry =>
+        !Number.isSafeInteger(entry?.seasonsPlayed) || entry.seasonsPlayed < 0 ||
+        !Number.isFinite(entry.gp) || entry.gp <= 0)) return null;
       normalized[stat.key] = Array.isArray(value[stat.key])
         ? value[stat.key].slice(0, LEADER_LIMIT).map((entry) => ({
             ...entry,
