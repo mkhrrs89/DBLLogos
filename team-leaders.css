@@ -145,6 +145,13 @@
   font-size: 0.88rem;
 }
 
+/* Keep the additional tenure information readable on narrow screens. */
+.team-leader-copy .team-leader-tenure {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
 .team-leader-value {
   color: var(--accent);
   font-size: 0.9rem;
