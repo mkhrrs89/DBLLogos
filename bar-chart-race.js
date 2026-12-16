@@ -562,16 +562,28 @@
     const name=document.createElement('span');name.className='dbl-race-name';
     label.append(name);
     const score=document.createElement('span');score.className='dbl-race-score';
-    // Rank precedes the portrait. The tally lives inside the colored bar,
-    // never at the far edge of the unfilled track.
-    bar.appendChild(score);
-    track.append(bar,label);
+    // The value shares the track with the bar and name so it can sit
+    // inside the fill or just beyond its trailing edge.
+    track.append(bar,label,score);
     root.append(avatar,track);
     controls.rows.appendChild(root);
     node={root,avatar,track,bar,label,name,score,image:'',avatarName:'',
       slot:null,missingSince:null};
     rowNodes.set(id,node);
     return node;
+  }
+  function scorePlacement(trackWidth,barWidth,nameStart,nameWidth,scoreWidth,inset) {
+    const gap=6;
+    const inside=Math.max(0,barWidth-inset-scoreWidth);
+    const nameEnd=nameStart+nameWidth;
+    const last=Math.max(0,trackWidth-scoreWidth);
+    const outsideStart=barWidth+gap;
+    // Prefer the bar's trailing edge unless the full name needs more room.
+    // A nearly full bar may leave no space outside; reserve room inside
+    // for the score and ellipsize the name only in that unavoidable case.
+    const outside=nameEnd+gap>inside && outsideStart<=last;
+    const left=outside?Math.min(last,Math.max(outsideStart,nameEnd+gap)):Math.min(last,inside);
+    return {left,outside,labelWidth:Math.max(0,left-gap)};
   }
   function render(frameMs=0) {
     if(!dataset || panel.hidden)return;
@@ -605,6 +617,7 @@
     }
     const active=new Set(),atYear=Math.floor(currentYear+1e-7);
     const now=Date.now();
+    const scoreLayouts=[];
     limit.forEach((entry,index)=>{
       const id=entry.id;
       active.add(id);
@@ -614,7 +627,7 @@
         makeAvatar(node.avatar,info.image,info.name);
         node.image=info.image;node.avatarName=info.name;
       }
-      node.name.textContent=info.name;
+      if(node.name.textContent!==info.name)node.name.textContent=info.name;
       const actual=rows.findIndex(row=>row.id===id);
       const rank=actual<0?'unranked':String(actual+1);
       node.bar.style.backgroundColor=info.primary;
@@ -628,10 +641,8 @@
       node.label.style.color=isLight(info.primary)&&entry.value/max>.38?'#1A1414':'var(--text)';
       node.label.style.textShadow=isLight(info.primary)&&entry.value/max>.38?
         'none':'0 1px 2px rgba(0,0,0,.55)';
-      node.score.textContent=valueText;
-      node.score.style.color=onBarTextColor(info.primary);
-      node.score.style.textShadow=node.score.style.color==='#FFF9F2'?
-        '0 1px 2px rgba(0,0,0,.65)':'none';
+      if(node.score.textContent!==valueText)node.score.textContent=valueText;
+      scoreLayouts.push({node,primary:info.primary});
       node.root.classList.toggle('is-pinned',id===pinnedId);
       node.root.style.opacity='1';
       // Smooth crossover choreography, independent of year boundaries.
@@ -642,6 +653,23 @@
         (actual<0?'Unranked ':'#'+rank+' ')+info.name+', '+valueText+' '+unit);
       node.missingSince=null;
     });
+    // Batch all geometry reads before positioning any labels. This avoids
+    // forcing a separate layout pass for each row during the 30fps race.
+    const inset=window.innerWidth<=640?4:6;
+    const placements=scoreLayouts.map(({node,primary})=>({
+      node,primary,...scorePlacement(node.track.clientWidth,node.bar.offsetWidth,
+        node.name.offsetLeft+node.label.offsetLeft,node.name.scrollWidth,
+        node.score.offsetWidth,inset)
+    }));
+    for(const {node,primary,left,outside,labelWidth} of placements){
+      node.score.style.left=left+'px';
+      node.score.style.right='auto';
+      node.label.style.maxWidth=labelWidth+'px';
+      const ink=outside?'var(--text)':onBarTextColor(primary);
+      node.score.style.color=ink;
+      node.score.style.textShadow=outside||ink==='#FFF9F2'?
+        '0 1px 2px rgba(0,0,0,.65)':'none';
+    }
     for(const [id,node] of rowNodes){
       if(active.has(id))continue;
       if(paused){
