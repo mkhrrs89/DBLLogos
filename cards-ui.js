@@ -722,10 +722,10 @@
     const picture=art(card);picture.classList.add('dbl-topps69-photo');face.appendChild(picture);
     const bar=make('span','dbl-topps69-bar');
     const ink=hex=>{const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));const l=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;return l>.179?'#000':'#fff';};
-    const primary=card.primaryColor||'#333333',secondary=card.secondaryColor||'#ffffff';
+    const primary=card.primaryColor||'#333333',tertiary=card.tertiaryColor||card.secondaryColor||'#ffffff';
     const pos=make('strong','dbl-topps69-position',card.pos||'—');pos.style.background=primary;pos.style.color=ink(primary);
     const flag=make('span','dbl-topps69-flag');
-    flag.style.setProperty('--flag-color',secondary);flag.style.color=ink(secondary);
+    flag.style.setProperty('--flag-color',tertiary);flag.style.color=ink(tertiary);
     const names=make('span','dbl-topps69-names');
     names.append(topps69NameLine('span','dbl-topps69-first',card.firstName||''),topps69NameLine('strong','dbl-topps69-last',card.lastName||card.name));
     flag.appendChild(names);bar.append(pos,flag);
@@ -891,13 +891,13 @@
       make('span','dbl-topps-placeholder-number','00'));
     artwork.appendChild(jersey);
     front.appendChild(artwork);
-    const primary=card.primaryColor||'#333333',secondary=card.secondaryColor||'#ffffff';
+    const primary=card.primaryColor||'#333333',tertiary=card.tertiaryColor||card.secondaryColor||'#ffffff';
     const ink=hex=>{const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4));return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722>.179?'#000':'#fff';};
     const bar=make('span','dbl-topps69-bar');
     const side=make('strong','dbl-topps69-position',card.uniform==='away'?'A':'H');
     side.style.background=primary;side.style.color=ink(primary);
     const flag=make('span','dbl-topps69-flag');
-    flag.style.setProperty('--flag-color',secondary);flag.style.color=ink(secondary);
+    flag.style.setProperty('--flag-color',tertiary);flag.style.color=ink(tertiary);
     const parts=String(card.teamName||'DBL').trim().split(/\s+/);
     const region=card.region||parts.slice(0,-1).join(' ');
     const nickname=card.nickname||parts[parts.length-1];
