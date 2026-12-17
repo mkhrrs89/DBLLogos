@@ -349,6 +349,7 @@ function serializeTimeline(timeline) {
       latestLocation: row.latestLocation,
       firstSeason: row.firstSeason,
       lastSeason: row.lastSeason,
+      active: typeof row.active === 'boolean' ? row.active : null,
       years: row.years,
       entriesByYear: Array.from(row.entriesByYear.entries()).map(([year, entry]) => [year, {
         year: entry.year,
@@ -383,6 +384,7 @@ function deserializeTimeline(snapshot) {
       latestLocation: row.latestLocation,
       firstSeason: row.firstSeason,
       lastSeason: row.lastSeason,
+      active: typeof row.active === 'boolean' ? row.active : null,
       years: Array.isArray(row.years) ? row.years : [],
       entriesByYear: new Map(
         (Array.isArray(row.entriesByYear) ? row.entriesByYear : []).map(([year, entry]) => {
@@ -533,6 +535,7 @@ function normalizeTeamTimeline(team, statsByTidSeason = new Map()) {
     latestLocation,
     firstSeason,
     lastSeason,
+    active: typeof team.disabled === 'boolean' ? !team.disabled : null,
     years,
     entriesByYear,
   };
