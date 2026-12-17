@@ -62,7 +62,8 @@
     ['cardsMarketTab', 'cardsMarketView'],
     ['cardsAllCollectionsTab', 'cardsAllCollectionsView'],
     ['cardsChecklistTab', 'cardsChecklistView'],
-    ['cardsBackgroundTestTab', 'cardsBackgroundTestView']
+    ['cardsBackgroundTestTab', 'cardsBackgroundTestView'],
+    ['cardsDisplayBinderTab', 'cardsDisplayBinderView']
   ].map(([tab, view]) => [document.getElementById(tab), document.getElementById(view)]);
   const checklistBack = document.getElementById('cardsChecklistBack');
   const checklistStats = document.getElementById('cardsChecklistStats');
@@ -101,6 +102,7 @@
   const ALL_COLLECTIONS_TAB_INDEX = tabs.findIndex(([tab]) => tab.id === 'cardsAllCollectionsTab');
   const CHECKLIST_TAB_INDEX = tabs.findIndex(([tab]) => tab.id === 'cardsChecklistTab');
   const BACKGROUND_TEST_TAB_INDEX = tabs.findIndex(([tab]) => tab.id === 'cardsBackgroundTestTab');
+  const DISPLAY_BINDER_TAB_INDEX = tabs.findIndex(([tab]) => tab.id === 'cardsDisplayBinderTab');
   // Collection entries are explicit so future sets can have their own covers.
   const CARD_COLLECTIONS = [
     {
@@ -210,6 +212,11 @@
   let lastFileState = '';
   let nameFitScheduled = false;
   let activeCardsSubtab = 0;
+  const displayBinder = window.DBLDisplayBinder?.init({
+    view:tabs[DISPLAY_BINDER_TAB_INDEX][1],api,cardElement,scheduleFit:scheduleNameFit,
+    onOpen:()=>openCardsSubtab(DISPLAY_BINDER_TAB_INDEX,true),
+    canHold:element=>!selectionMode&&!panel.hidden&&(gallery.contains(element)||packStage.contains(element)||tabs[DISPLAY_BINDER_TAB_INDEX][1].contains(element))
+  });
   let activeMarketOffer = null, marketTradeBusy = false;
   let marketPreviousFocus = null, marketScrollBefore = '';
   const marketSelection = new Map();
@@ -331,7 +338,7 @@
     // Never measure all of them in an animation frame while a card zooms.
     const focused = cardLightbox?.container;
     if (focused) fitCardNames(focused);
-    else for (const root of [gallery, packStage, marketGrid, checklistList]) fitCardNames(root);
+    else for (const root of [gallery, packStage, marketGrid, checklistList, displayBinder?.sheet]) fitCardNames(root);
   }
   function scheduleNameFit() {
     if (nameFitScheduled) return;
@@ -2268,6 +2275,7 @@
       else cardLightbox?.open(button);
     };
     button.addEventListener('click', activateCard);
+    displayBinder?.attach(button,card);
     if (!sealed && isBackgroundTest(card)) {
       button._backgroundTestCard = card;
       if (backgroundPhotoObserver) backgroundPhotoObserver.observe(button);
@@ -3479,6 +3487,7 @@
     }
   });
   function openCardsSubtab(index, focus = false) {
+    displayBinder?.close();
     closeMarketDialog();
     closeCardLightbox(true);
     activeCardsSubtab = index;
@@ -3504,6 +3513,7 @@
     if (index !== BACKGROUND_TEST_TAB_INDEX)
       window.DBLBackgroundTest?.close();
     if (index === 1) { showGallery(); scheduleNameFit(); }
+    if (index === DISPLAY_BINDER_TAB_INDEX) displayBinder?.show();
     if (index === MARKET_TAB_INDEX) showMarket();
     if (index === BACKGROUND_TEST_TAB_INDEX)
       window.DBLBackgroundTest?.open();
@@ -3517,6 +3527,7 @@
     showStatus();
     showCounters();
     if (activeCardsSubtab === 1) showGallery();
+    if (activeCardsSubtab === DISPLAY_BINDER_TAB_INDEX && !panel.hidden) displayBinder?.show();
     if (activeCardsSubtab === MARKET_TAB_INDEX) showMarket();
     if (activeCardsSubtab === ALL_COLLECTIONS_TAB_INDEX) showAllCollections();
     if (activeCardsSubtab === CHECKLIST_TAB_INDEX) showChecklist();
@@ -3560,6 +3571,7 @@
     nameResizeObserver.observe(packStage);
     nameResizeObserver.observe(marketGrid);
     nameResizeObserver.observe(checklistList);
+    if(displayBinder?.sheet)nameResizeObserver.observe(displayBinder.sheet);
   }
   // Always refit after viewport changes, even with ResizeObserver: rotation
   // can alter card columns/container units without changing a grid's width.
@@ -3793,6 +3805,7 @@
   });
   window.addEventListener('dbl:tab-change', event => {
     if (event.detail?.panelId !== 'cardsPanel') {
+      displayBinder?.close();
       closeMarketDialog();
       closeCardLightbox(true);
     }
@@ -3800,6 +3813,7 @@
       api.ensurePool();
       if (activeCardsSubtab === CHECKLIST_TAB_INDEX) showChecklist();
       if (activeCardsSubtab === 1) showGallery();
+      if (activeCardsSubtab === DISPLAY_BINDER_TAB_INDEX) displayBinder?.show();
       if (activeCardsSubtab === MARKET_TAB_INDEX) showMarket();
       if (activeCardsSubtab === BACKGROUND_TEST_TAB_INDEX)
         window.DBLBackgroundTest?.open();
