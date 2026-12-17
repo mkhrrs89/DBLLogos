@@ -325,7 +325,7 @@
     // just as it already applies to other signable player cards.
     const signed = card.autograph === true &&
       card.type !== 'team-season' && card.type !== 'topps-uniform' && card.type !== 'topps-1969-uniform';
-    const autographPrice = signed ? Math.round((base * 8 + Number.EPSILON) * 100) / 100 : base;
+    const autographPrice = signed ? Math.round((base * 12 + Number.EPSILON) * 100) / 100 : base;
     return boostedPrice(card, autographPrice);
   }
 
