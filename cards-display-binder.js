@@ -31,6 +31,42 @@
     return raw===null?blank():validateLayout(JSON.parse(raw));
   }
   function write(layout){localStorage.setItem(KEY,JSON.stringify(validateLayout(layout)));}
+  // Keep existing pocket assignments; preserve incoming positions when free,
+  // then place conflicts into remaining pockets. Never duplicate an edition.
+  function mergeLayouts(local,incoming){
+    const next=validateLayout(local), source=validateLayout(incoming);
+    const before=JSON.stringify(next);
+    while(next.slots.length<source.slots.length)next.slots.push(null);
+    const seen=new Set(next.slots.filter(Boolean)), deferred=[];
+    let added=0;
+    source.slots.forEach((id,index)=>{
+      if(id===null||seen.has(id))return;
+      seen.add(id);added++;
+      if(next.slots[index]===null)next.slots[index]=id;
+      else deferred.push(id);
+    });
+    let cursor=0;
+    for(const id of deferred){
+      while(cursor<next.slots.length&&next.slots[cursor]!==null)cursor++;
+      if(cursor===next.slots.length){
+        if(next.slots.length>=MAX)throw Error('Merged binder exceeds the page limit.');
+        next.slots.push(...Array(PAGE).fill(null));
+      }
+      next.slots[cursor++]=id;
+    }
+    return {layout:validateLayout(next),added,changed:before!==JSON.stringify(next)};
+  }
+  function previewMerge(incoming){return mergeLayouts(read(),incoming);}
+  function mergeBackup(incoming){
+    try{
+      const plan=previewMerge(incoming);
+      if(plan.changed){
+        write(plan.layout);
+        window.dispatchEvent(new Event('dbl:display-binder-imported'));
+      }
+      return {ok:true,added:plan.added,changed:plan.changed};
+    }catch(error){return {ok:false,error:error.message||'Could not save binder.'};}
+  }
   function init({view,api,cardElement,onOpen,scheduleFit,canHold}){
     if(!view)return null;
     let page=0, pending=null, origin=null;
@@ -187,8 +223,9 @@
       },true);
     }
     window.addEventListener('storage',event=>{if(event.key===KEY)show();});
+    window.addEventListener('dbl:display-binder-imported',show);
     window.addEventListener('dbl:saved-links-imported',event=>{if(event.detail?.extras?.includes('displayBinder'))show();});
     return {show,attach,close:()=>{if(dialog.open)dialog.close();},sheet};
   }
-  window.DBLDisplayBinder=Object.freeze({init,validateLayout,place});
+  window.DBLDisplayBinder=Object.freeze({init,validateLayout,place,mergeLayouts,exportSnapshot:read,previewMerge,mergeBackup});
 })();
