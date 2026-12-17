@@ -30,6 +30,7 @@
   const rarityFilter = document.getElementById('cardsRarityFilter');
   const teamFilter = document.getElementById('cardsTeamFilter');
   const favoritesFilter = document.getElementById('cardsFavoritesFilter');
+  const hideHeritage = document.getElementById('cardsHideHeritage');
   const mixedPackType = document.getElementById('cardsMixedPackType');
   const toppsPackType = document.getElementById('cardsToppsPackType');
   const topps69PackType=document.getElementById('cardsTopps69PackType');
@@ -2466,6 +2467,7 @@
     const selectedTeam = teamFilter.value;
     const favoritesOnly = favoritesFilter.value === 'favorites';
     const result = binderItems().filter(item => {
+      if (hideHeritage?.checked && item.series === 0) return false;
       if (favoritesOnly && !api.isFavorite(item.id)) return false;
       if (tier === 'autograph' ? item.autograph !== true :
           tier !== 'all' && tier !== item.rarity) return false;
@@ -3628,6 +3630,13 @@
       showGallery();
     });
   }
+  hideHeritage?.addEventListener('change', () => {
+    // Do not leave newly hidden Heritage editions selected for deletion.
+    if (hideHeritage.checked) for (const card of binderItems())
+      if (card.series === 0) selectedCardIds.delete(card.id);
+    limit = 36;
+    showGallery();
+  });
   loadMore.addEventListener('click', () => { limit += 36; showGallery(); });
   selectToggle.addEventListener('click', () => {
     if (selectToggle.disabled) return;
@@ -3752,6 +3761,7 @@
         rarityFilter.value = 'all';
         teamFilter.value = 'all';
         favoritesFilter.value = 'all';
+        if (hideHeritage) hideHeritage.checked = false;
         order.value = 'value';
         transferMessage('');
         repaint();
