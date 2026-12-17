@@ -491,11 +491,7 @@
         format(s.backgroundTestPoolSize) + ' current OVR 50+ players available. Open a Background Test-only pack.';
       else if (packType === 'underground-1968' && !s.undergroundPoolSize) status.textContent =
         'No 1968 Underground players yet. Upload an export containing the 1968 season.';
-      else if (packType === 'underground-1968') status.textContent =
-        format(s.undergroundPoolSize) + ' 1968 Underground players available · 5% Headliners' +
-        (s.undergroundNicknamePoolSize
-          ? ' · 5% They Call Him… (' + format(s.undergroundNicknamePoolSize) + ' selected players)'
-          : ' · nickname insert roster awaiting entries') + '.';
+      else if (packType === 'underground-1968') status.textContent = '';
       else if(packType==='topps-1969'&&!s.topps69PackReady)status.textContent='Preparing the 1969 pack catalog from your current league file…';
       else if(packType==='topps-1969')status.textContent=format(s.topps69PoolSize-(s.topps69UniformPoolSize||0))+' Topps 1969 players · '+format(s.topps69UniformPoolSize||0)+' uniform inserts available.';
       else if (packType === 'topps-1968' && !s.toppsPoolSize) status.textContent =
@@ -508,6 +504,8 @@
       else status.textContent =
         'Open the Cards tab to load players from the uploaded league file.';
     }
+    // Collapse the header entirely when there is no status to display.
+    status.closest('.dbl-cards-head').hidden = !status.textContent;
     const canOpenSelected = packType==='topps-1969'?s.topps69PackReady===true:packType === 'underground-1968'
       ? s.undergroundPoolSize > 0 : packType === 'topps-1968'
       ? s.toppsPoolSize > 0 : packType === 'background-test'
