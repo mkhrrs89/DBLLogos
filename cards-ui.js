@@ -1837,7 +1837,7 @@
     text.setAttribute('lengthAdjust', 'spacingAndGlyphs');
     text.textContent = signature;
     svg.appendChild(text);
-    if ((seed >>> 3) % 5 !== 0) {
+    if ((seed >>> 3) % 100 < 35) {
       const flourish = document.createElementNS(svgNS, 'path');
       const start = 53 + (seed % 23);
       const end = 298 - ((seed >>> 7) % 26);
@@ -1851,7 +1851,7 @@
       flourish.setAttribute('stroke-linecap', 'round');
       svg.appendChild(flourish);
     }
-    // Most signed cards keep only the signature and its normal underline.
+    // Most signed cards have no underline; a minority also have personal extras.
     // A stable, edition-specific hash gives a minority small personal extras
     // without changing the stored card, rarity, pull odds or autograph format.
     let extraSeed = seed ^ 0x9e3779b9;
