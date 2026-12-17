@@ -21,7 +21,8 @@
     collegeExclusions:'zengm-companion-college-auto-exclusions:v1',
     hiddenLogos:'dbl-logo-logos-by-team-hidden:v1',
     theme:'zengm-companion-theme:v1',
-    hideAssignedColleges:'zengm-companion-colleges-hide-assigned:v1'
+    hideAssignedColleges:'zengm-companion-colleges-hide-assigned:v1',
+    displayBinder:'dbl-display-binder:v1'
   });
   const own=(obj,key)=>Object.hasOwn(obj,key);
   const validObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
@@ -31,6 +32,10 @@
     return [...new Set(value)];
   }
   function cleanExtra(name,value){
+    if(name==='displayBinder'){
+      if(!window.DBLDisplayBinder?.validateLayout)throw Error('Binder validation is unavailable.');
+      return window.DBLDisplayBinder.validateLayout(value);
+    }
     if(name==='theme'){
       if(!['orange','newspaper','dark-newspaper'].includes(value))throw Error('Invalid theme.');
       return value;
@@ -79,7 +84,7 @@
       const incoming=cleanExtra('hiddenLogos',data.hiddenLogos);
       result.hiddenLogos=Object.fromEntries([...new Set([...Object.keys(local),...Object.keys(incoming)])].map(k=>[k,[...new Set([...(own(local,k)?local[k]:[]),...(own(incoming,k)?incoming[k]:[])])]]));
     }
-    for(const key of ['theme','hideAssignedColleges'])if(own(data,key)){
+    for(const key of ['theme','hideAssignedColleges','displayBinder'])if(own(data,key)){
       const value=cleanExtra(key,data[key]);
       result[key]=readExtra(key)??value;
     }
