@@ -84,7 +84,11 @@
       const incoming=cleanExtra('hiddenLogos',data.hiddenLogos);
       result.hiddenLogos=Object.fromEntries([...new Set([...Object.keys(local),...Object.keys(incoming)])].map(k=>[k,[...new Set([...(own(local,k)?local[k]:[]),...(own(incoming,k)?incoming[k]:[])])]]));
     }
-    for(const key of ['theme','hideAssignedColleges','displayBinder'])if(own(data,key)){
+    if(own(data,'displayBinder')){
+      const value=cleanExtra('displayBinder',data.displayBinder);
+      result.displayBinder=window.DBLDisplayBinder.mergeLayouts(readExtra('displayBinder')||{version:1,slots:Array(9).fill(null)},value).layout;
+    }
+    for(const key of ['theme','hideAssignedColleges'])if(own(data,key)){
       const value=cleanExtra(key,data[key]);
       result[key]=readExtra(key)??value;
     }
@@ -168,6 +172,8 @@
     const collection=cards.exportCollection();
     // Store the common multiplier data once, in settings.
     delete collection.playerValueMultipliers;
+    // Binder is now canonical in the collection half, not duplicated in extras.
+    delete settings.extras.displayBinder;
     return {format:FULL_FORMAT,version:1,exportedAt:new Date().toISOString(),collection,settings};
   }
   function download(){
@@ -179,7 +185,7 @@
     anchor.download='DBL-Full-Backup-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';
     document.body.appendChild(anchor);anchor.click();anchor.remove();
     window.setTimeout(()=>URL.revokeObjectURL(url),30000);
-    return 'Full backup prepared: cards, saved links, notes, Storylines, Shortcuts and value multipliers.';
+    return 'Full backup prepared: cards, saved links, notes, Storylines, Shortcuts, binder layout and value multipliers.';
   }
   function exportSavedLinks(event){
     const fromHeader=event.currentTarget===headerExportButton;
@@ -385,6 +391,17 @@
           throw Error('Unsupported or incomplete full backup.');
         collection=data.collection;settings=data.settings;
         if(!['links','notes','storylines','shortcuts','playerValueMultipliers'].every(key=>own(settings,key)))throw Error('Full backup is missing saved data fields.');
+        // Older full backups stored the binder in settings.extras. Move
+        // that field into the collection merge so all formats use one policy.
+        if(validObject(settings.extras)&&own(settings.extras,'displayBinder')){
+          const legacy=cleanExtra('displayBinder',settings.extras.displayBinder);
+          if(own(collection,'displayBinder')&&
+            JSON.stringify(cleanExtra('displayBinder',collection.displayBinder))!==JSON.stringify(legacy))
+            throw Error('Conflicting binder layouts in the backup.');
+          collection={...collection,displayBinder:legacy};
+          settings={...settings,extras:{...settings.extras}};
+          delete settings.extras.displayBinder;
+        }
         // Full backups use one local-wins multiplier policy. Reject a
         // malformed duplicate multiplier field instead of silently ignoring it.
         if(Object.hasOwn(collection,'playerValueMultipliers')){
@@ -406,6 +423,7 @@
           (preview.addedCards>=0?'+':'')+preview.addedCards+' net card copies, +'+preview.addedEditions+' unique editions, +'+preview.addedPacks+' packs.\n'+
           (settings?'Saved links, notes and settings will also be merged. Existing local values win conflicts.':
             'Existing matching player multipliers are replaced by the imported values; unrelated multipliers are preserved.')+
+          (preview.binderChanged?'\nBinder layout will also be merged; existing pockets are preserved.':'')+
           '\n\nExisting card ownership and trade history are reconciled by the original source-aware merge rules.';
         if(!window.confirm(msg))return 'Import cancelled. No backup changes applied.';
       }
@@ -413,9 +431,9 @@
       if(collection){
         const result=await cards.mergeCollection(collection);
         cardsCommitted=result.saved===true&&!preview.unchanged;
-        if(!result.saved||result.multiplierSaved===false)
-          throw Error(result.multiplierSaved===false?'Could not save player value multipliers. '+(result.multiplierError||''):'Could not save the merged collection.');
-        resultText='Cards merged: '+(result.addedCards>=0?'+':'')+result.addedCards+' net copies, +'+result.addedPacks+' packs; '+result.totalEditions+' unique editions.';
+        if(!result.saved||result.multiplierSaved===false||result.binderSaved===false)
+          throw Error(result.binderSaved===false?'Could not save binder layout. '+(result.binderError||''):result.multiplierSaved===false?'Could not save player value multipliers. '+(result.multiplierError||''):'Could not save the merged collection.');
+        resultText='Cards merged: '+(result.addedCards>=0?'+':'')+result.addedCards+' net copies, +'+result.addedPacks+' packs; '+result.totalEditions+' unique editions.'+(result.binderChanged?' Binder merged: '+result.addedBinderCards+' added placements.':'');
       }
       // LocalStorage and the card database are separate stores. Re-plan after
       // the asynchronous card write to preserve any newly edited local values.
