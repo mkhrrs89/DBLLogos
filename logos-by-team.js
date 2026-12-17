@@ -5,11 +5,14 @@
   const panel = document.getElementById('logosByTeamPanel');
   const teamSelect = document.getElementById('logosByTeamSelect');
   const logoBox = document.getElementById('logosByTeamBox');
+  const prev = document.getElementById('logosByTeamPrev');
+  const next = document.getElementById('logosByTeamNext');
+  const activeOnly = document.getElementById('logosByTeamActiveOnly');
   const fileInput = document.getElementById('leagueFile');
   const clearBtn = document.getElementById('clearLeagueFileBtn');
   const statusMessage = document.getElementById('statusMessage');
 
-  if (!tabBtn || !panel || !teamSelect || !logoBox) return;
+  if (!tabBtn || !panel || !teamSelect || !logoBox || !prev || !next || !activeOnly) return;
 
   const otherPanelIds = [
     'logosPanel',
@@ -37,6 +40,8 @@
 
   let selectedTeamKey = null;
   let teamOptions = [];
+  const ACTIVE_KEY = 'dbl-logo-logos-by-team-active-only:v1';
+  try { activeOnly.checked = localStorage.getItem(ACTIVE_KEY) === 'true'; } catch (_) {}
   let hiddenByTeam = loadHiddenLogos();
 
   window.addEventListener('dbl:saved-links-imported',event=>{
@@ -58,7 +63,18 @@
 
   teamSelect.addEventListener('change', () => {
     selectedTeamKey = teamSelect.value || null;
+    updateNavigation();
     renderSelectedTeam();
+  });
+
+  prev.addEventListener('click', () => stepTeam(-1));
+  next.addEventListener('click', () => stepTeam(1));
+  activeOnly.addEventListener('change', () => {
+    try { localStorage.setItem(ACTIVE_KEY, String(activeOnly.checked)); } catch (_) {}
+    syncFromTimeline();
+  });
+  window.addEventListener('dbl:tab-change', event => {
+    if (event.detail?.panelId === 'logosByTeamPanel') syncFromTimeline();
   });
 
   fileInput?.addEventListener('change', () => {
@@ -70,6 +86,7 @@
     teamOptions = [];
     teamSelect.replaceChildren();
     teamSelect.disabled = true;
+    updateNavigation();
     logoBox.replaceChildren();
   });
 
@@ -87,6 +104,7 @@
         teamOptions = [];
         teamSelect.replaceChildren();
         teamSelect.disabled = true;
+    updateNavigation();
         logoBox.replaceChildren();
       }
     });
@@ -136,11 +154,13 @@
       teamOptions = [];
       teamSelect.replaceChildren();
       teamSelect.disabled = true;
+    updateNavigation();
       logoBox.replaceChildren();
       return;
     }
 
     teamOptions = timeline.rows
+      .filter(row => !activeOnly.checked || isActiveFranchise(row, timeline.maxYear))
       .map((row, index) => buildTeamOption(row, index))
       .filter(Boolean)
       .sort((a, b) => a.label.localeCompare(b.label) || a.sortTid - b.sortTid);
@@ -149,6 +169,7 @@
       selectedTeamKey = null;
       teamSelect.replaceChildren();
       teamSelect.disabled = true;
+    updateNavigation();
       logoBox.replaceChildren();
       return;
     }
@@ -166,7 +187,29 @@
       teamSelect.appendChild(option);
     }
     teamSelect.disabled = false;
+    updateNavigation();
 
+    renderSelectedTeam();
+  }
+
+  function isActiveFranchise(row, latestYear) {
+    return typeof row.active === 'boolean' ? row.active : row.lastSeason === latestYear;
+  }
+
+  function steppedIndex(index, count, direction) {
+    return count > 0 ? (index + direction + count) % count : -1;
+  }
+
+  function updateNavigation() {
+    prev.disabled = next.disabled = teamOptions.length < 2;
+  }
+
+  function stepTeam(direction) {
+    if (teamOptions.length < 2) return;
+    const index = teamOptions.findIndex(option => option.key === selectedTeamKey);
+    const target = teamOptions[steppedIndex(index, teamOptions.length, direction)];
+    selectedTeamKey = target.key;
+    teamSelect.value = target.key;
     renderSelectedTeam();
   }
 
