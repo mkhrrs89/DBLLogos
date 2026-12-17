@@ -26,7 +26,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=Great+Vibes&family=Kavoon&family=Lobster&family=Shrikhand&display=swap" />
-    <link rel="stylesheet" href="./cards.css?v=20261217-hide-heritage-v1" />
+    <link rel="stylesheet" href="./cards.css?v=20261217-display-binder-v1" />
     <link rel="stylesheet" href="./cards-moments.css?v=20261202-fixed-photo-caption-v5" />
     <link rel="stylesheet" href="./cards-market.css?v=20261123-market-v1" />
     <link rel="stylesheet" href="./topps-1968-backs.css?v=20261121-logo-position-fix-v2" />
@@ -356,6 +356,7 @@
           <nav class="dbl-cards-subtabs" role="tablist" aria-label="Basketball card sections">
             <button id="cardsPacksTab" class="dbl-cards-subtab is-active" type="button" role="tab" aria-selected="true" aria-controls="cardsPackView" tabindex="0">Pack Room</button>
             <button id="cardsCollectionTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsCollectionView" tabindex="-1">My Collection</button>
+            <button id="cardsDisplayBinderTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsDisplayBinderView" tabindex="-1">Binder</button>
             <button id="cardsMarketTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsMarketView" tabindex="-1">Market</button>
             <button id="cardsAllCollectionsTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsAllCollectionsView" tabindex="-1">All Collections</button>
             <button id="cardsChecklistTab" class="dbl-cards-subtab" type="button" role="tab" aria-selected="false" aria-controls="cardsChecklistView" tabindex="-1" hidden style="display:none">Checklist</button>
@@ -606,6 +607,8 @@
             <p class="dbl-cards-footnote">Four standard player-card finishes: tan Base, silver Chrome, rainbow Refractor, and glossy black Black Label, plus historical Team Season Base, Bronze (playoffs), Silver (Finals) and Gold (champions) inserts and plain-paper 1968 Topps test player/rookie/uniform cards. Every sealed card looks identical until revealed. Minimum peak OVR for standard cards: Base 35+, Chrome 45+, Refractor 55+, and Black Label 60+. Higher rarities draw from stronger-rated players. Previously collected editions are combined without losing copies. The year, OVR, team and jersey number reflect the player's highest-rated season in the uploaded league archive. Previously collected cards update when you load a league export with their history. Card prices are fictional nominal-dollar estimates for the uploaded league season (1968-era cents and dollars, NOT modern collectible prices). Rarity, rookies, game-file performance and achievements affect values; they recalculate when you upload a newer league export. No real money, trading or payouts are involved. Cards are stored locally on this browser, separately from your league file; keep a copy of your league export to restore embedded player photos after clearing it. The separate 1968 Underground set uses those same faces, with Headliners! handbill inserts and rookie print badges.</p>
           </section>
 
+
+          <section id="cardsDisplayBinderView" class="dbl-display-binder" role="tabpanel" aria-labelledby="cardsDisplayBinderTab" hidden></section>
 
           <section id="cardsMarketView" class="dbl-cards-market" role="tabpanel"
             aria-labelledby="cardsMarketTab" hidden>
@@ -1721,7 +1724,8 @@
     <script src="./cards-pack-limits.js?v=20261202-topps69-v1"></script>
     <script src="./cards-lightbox.js?v=20261202-auto-editor-v1"></script>
     <script src="./cards-underground-ui.js?v=20261206-one-line-names-v1"></script>
-    <script src="./cards-ui.js?v=20261217-autograph-value-v1"></script>
+    <script src="./cards-display-binder.js?v=20261217-v1"></script>
+    <script src="./cards-ui.js?v=20261217-display-binder-v1"></script>
     <!-- Internal 1969 card builder; intentionally has no automatic or public activation. -->
     <script src="./topps-1970.js?v=20261119-prelaunch-1970-v1"></script>
     <script src="./cards-background-test.js?v=20261117-white-uniform-guard"></script>
