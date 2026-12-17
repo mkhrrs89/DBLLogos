@@ -5,6 +5,7 @@
   overflow: hidden;
 }
 .dbl-cards-panel[hidden] { display: none !important; }
+.dbl-cards-head[hidden] { display: none !important; }
 .dbl-cards-head {
   display: flex;
   align-items: flex-end;
