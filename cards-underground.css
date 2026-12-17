@@ -278,9 +278,20 @@
   color:#ffe29c; text-shadow:3px 3px #533554;
 }
 
-/* The ten-letter wrapper title must remain legible at narrow iPhone sizes. */
+/* Scale the eleven-letter title against the loose wrapper, not the
+   surrounding room or viewport. Leave the sealed-card wrapper unchanged. */
 .dbl-cards-pack[data-pack-type="underground-1968"] .dbl-cards-pack-name {
   font-size: clamp(13px,7cqw,27px);
+  letter-spacing: -.04em;
+}
+.dbl-cards-pack[data-pack-type="underground-1968"]:not(.is-card-wrapper) {
+  container-type: inline-size;
+}
+.dbl-cards-pack[data-pack-type="underground-1968"]:not(.is-card-wrapper) .dbl-cards-pack-name {
+  font-size: 16px;
+  font-size: 9cqw;
+  white-space: nowrap;
+  overflow-wrap: normal;
   letter-spacing: -.04em;
 }
 
