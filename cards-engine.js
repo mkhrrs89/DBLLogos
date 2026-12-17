@@ -410,7 +410,8 @@
         team, teamName, franchiseName: str(row.franchiseName) || teamName,
         teamLogo: photoUrl(row.teamLogo, true),
         pos: str(row.pos) || '—', rookie: row.rookie === true,
-        draftPick: integer(row.draftPick),
+        draftPick: integer(row.draftPick), draftYear: integer(row.draftYear),
+        college: str(row.college),
         // Optional rank for top ten 1968 rookies, derived from 1968 OVR.
         // Older saved cards and backups without it remain fully compatible.
         rookieRank: row.rookie === true && Number.isSafeInteger(integer(row.rookieRank)) &&
@@ -557,7 +558,7 @@
     if (archive1968?.locked) return applyArchiveCard(target);
     let changed = false;
     for (const key of ['name','firstName','lastName','jersey','team','teamName',
-      'franchiseName','teamLogo','tid','pos','rookie','draftPick','ovr','gp','ppg','rpg','apg',
+      'franchiseName','teamLogo','tid','pos','rookie','draftPick','draftYear','college','ovr','gp','ppg','rpg','apg',
       'photo','uniformImage']) {
       if (fresh[key] !== undefined && fresh[key] !== null && fresh[key] !== '' &&
           fresh[key] !== target[key]) {
@@ -575,9 +576,20 @@
     }
     return changed;
   }
+  // DBL drafts take place after the named season: the 1967 draft
+  // supplies the 1968 rookie class, not the 1968 draft.
+  function draftFacts1968(player) {
+    const draftYear = integer(player?.draft?.year);
+    const priorGames = (Array.isArray(player?.stats) ? player.stats : [])
+      .some(row => !row?.playoffs && (integer(row?.season) ?? Infinity) < TOPPS_YEAR &&
+        (number(row.gp) ?? 0) > 0);
+    return {draftYear, rookie: draftYear === TOPPS_YEAR - 1 && !priorGames};
+  }
   function topperPlayer(player, fileYear, teams) {
     if (fileYear < TOPPS_YEAR || integer(player?.pid) === null ||
         integer(player.pid) < 0) return null;
+    const facts = draftFacts1968(player);
+    if (facts.draftYear !== null && facts.draftYear >= TOPPS_YEAR) return null;
     const rows = (Array.isArray(player.stats) ? player.stats : [])
       .filter(x => !x?.playoffs && integer(x?.season) === TOPPS_YEAR &&
         (integer(x?.tid) ?? -1) >= 0 && (number(x?.gp) ?? 0) > 0);
@@ -596,9 +608,6 @@
     const pts = stats.reduce((sum, row) => sum + (number(row.pts) ?? 0), 0);
     const trb = stats.reduce((sum, row) => sum + (number(row.trb) ?? 0), 0);
     const ast = stats.reduce((sum, row) => sum + (number(row.ast) ?? 0), 0);
-    const hasPreviousGames = (Array.isArray(player.stats) ? player.stats : [])
-      .some(row => !row?.playoffs && (integer(row?.season) ?? Infinity) < TOPPS_YEAR &&
-        (number(row.gp) ?? 0) > 0);
     const pastRatings = ratingData(player, TOPPS_YEAR);
     const current = pastRatings.selected;
     const historic = teamAt(teams, tid, TOPPS_YEAR);
@@ -615,8 +624,8 @@
       franchiseName: franchise?.name || historic?.name || 'Unknown team',
       teamLogo: photoUrl(historic?.logo, true), logo: historic?.logo || '',
       pos: str(current.pos) || str(player.pos) || '—',
-      rookie: !hasPreviousGames, draftPick: integer(player.draft?.pick),
-      college: str(player.college), draftYear: integer(player.draft?.year),
+      rookie: facts.rookie, draftPick: integer(player.draft?.pick),
+      college: str(player.college), draftYear: facts.draftYear,
       rookieRank: null,
       ovr: number(current.ovr), gp,
       ppg: gp ? Math.round(pts / gp * 10) / 10 : 0,
@@ -854,6 +863,35 @@
     result.teamLogo = photoUrl(card.logo || card.teamLogo);
     return result;
   }
+  // Repair catalog metadata only. Owned copies and their acquisition
+  // ledgers are intentionally independent of the set's eligible roster.
+  function sanitize1968Archive(archive, factsByPid = null) {
+    if (!archive) return null;
+    const cards = [];
+    for (const card of archive.cards) {
+      if (card.type === 'topps-uniform') { cards.push(card); continue; }
+      const facts = factsByPid?.get(integer(card.pid));
+      const draftYear = facts?.draftYear ?? integer(card.draftYear);
+      if (draftYear !== null && draftYear >= TOPPS_YEAR) continue;
+      // Legacy backups may omit draft metadata; defer unknown flags until
+      // a league scan can supply evidence. Never guess from the year range.
+      const rookie = draftYear === TOPPS_YEAR - 1
+        ? (facts?.draftYear === draftYear ? facts.rookie : card.rookie === true)
+        : draftYear === null && !factsByPid ? card.rookie === true : false;
+      cards.push({...card,draftYear,rookie});
+    }
+    if (!cards.length) return null;
+    // Re-rank the actual 1968 class; excluded future rookies must not
+    // occupy a top-ten slot or carry a rookie pricing premium.
+    const ranked = cards.filter(c=>c.type==='topps-player' && c.rookie &&
+        Number.isFinite(c.ovr))
+      .sort((a,b)=>b.ovr-a.ovr || (b.ppg??0)-(a.ppg??0) ||
+        (a.draftPick??Infinity)-(b.draftPick??Infinity) || a.pid-b.pid);
+    const ranks = new Map(ranked.slice(0,10).map((c,i)=>[c.id,i+1]));
+    for (const card of cards) if (card.type==='topps-player')
+      card.rookieRank = ranks.get(card.id) ?? null;
+    return {...archive,cards};
+  }
   function validateArchive(raw) {
     if (raw == null) return null;
     if (raw.year !== TOPPS_YEAR || typeof raw.locked !== 'boolean' || !Array.isArray(raw.cards) || raw.cards.length > 50000)
@@ -867,7 +905,7 @@
       cards.push(archiveCard({...clean,teamLogo:photoUrl(row.teamLogo),college:str(row.college),draftYear:integer(row.draftYear)}));
     }
     if (!cards.length) throw Error('Empty 1968 archive.');
-    return {year:TOPPS_YEAR,locked:raw.locked,cards};
+    return sanitize1968Archive({year:TOPPS_YEAR,locked:raw.locked,cards});
   }
   function preferredArchive(local,incoming) {
     // A finalized local archive cannot be replaced by a later export or import.
@@ -2123,6 +2161,7 @@
       if (!current()) return;
       const players = [], seen = new Set();
       const toppsPlayers = [], seenTopps = new Set(), next69 = new Map();
+      const facts1968 = new Map();
       const nextBackgroundPlayers = [], seenBackground = new Set();
       const nextMarketProfiles = new Map();
       const nextPlayerNames = new Map(), nextPortraits = new Map();
@@ -2138,6 +2177,7 @@
           seenBackground.add(background.pid);
           nextBackgroundPlayers.push(background);
         }
+        if (playerPid !== null && playerPid >= 0) facts1968.set(playerPid,draftFacts1968(player));
         const topps = topperPlayer(player, season, teams);
         if (topps && !seenTopps.has(topps.pid)) {
           seenTopps.add(topps.pid);
@@ -2218,6 +2258,7 @@
       // During 1968 retain the latest complete issued catalog. On the first
       // later export prefer its final historical rows while retaining 1968
       // roster members with zero games or missing historical fields.
+      if (season >= TOPPS_YEAR) archive1968 = sanitize1968Archive(archive1968,facts1968);
       if (!archive1968?.locked && season >= TOPPS_YEAR) {
         const fresh = [...toppsPlayers,...toppsUniforms,...undergroundBase,...undergroundHeadliners,...undergroundNicknames].map(archiveCard);
         const previous = new Map((archive1968?.cards || []).map(card => [card.id,card]));
@@ -2236,6 +2277,7 @@
         if (season > TOPPS_YEAR) for (const [id,card] of previous) if (!merged.has(id)) merged.set(id,card);
         if (merged.size) archive1968 = {year:TOPPS_YEAR,locked:season>TOPPS_YEAR,cards:[...merged.values()]};
       }
+      if (season >= TOPPS_YEAR) archive1968 = sanitize1968Archive(archive1968,facts1968);
       for(const card of build69Uniforms(teams,season,[...next69.values(),...(archive1969?.cards||[]).filter(c=>c.type==='topps-1969-player')]))next69.set(card.id,card);
       if(season>=1969&&!archive1969?.locked){
         if(season>1969&&archive1969)for(const old of archive1969.cards)next69.set(old.id,old);
