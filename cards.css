@@ -903,6 +903,9 @@
   font-weight: 500;
 }
 .dbl-cards-field-search { flex: 1.5 1 210px; }
+.dbl-cards-hide-heritage { display:flex; align-items:center; gap:8px; width:max-content; max-width:100%; margin:0 0 10px; color:var(--muted); font-size:.78rem; font-weight:750; cursor:pointer; min-height:32px; }
+.dbl-cards-hide-heritage input { width:18px; height:18px; margin:0; accent-color:var(--accent); }
+
 .dbl-cards-collection-caption {
   color: var(--muted);
   font-size: .72rem;
