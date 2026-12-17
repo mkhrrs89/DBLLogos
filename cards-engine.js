@@ -1121,10 +1121,12 @@
   }
   function exportCollection() {
     if (!collectionLoaded) throw Error('Your collection is still loading.');
+    if (!window.DBLDisplayBinder?.exportSnapshot) throw Error('Binder backup tools unavailable.');
     return {
       format: BACKUP_FORMAT, backupVersion: BACKUP_VERSION,
       exportedAt: new Date().toISOString(), ...snapshot(),
-      playerValueMultipliers: market.listPlayerMultipliers()
+      playerValueMultipliers: market.listPlayerMultipliers(),
+      displayBinder: window.DBLDisplayBinder.exportSnapshot()
     };
   }
 
@@ -1144,6 +1146,10 @@
     const incomingMultipliers = Object.prototype.hasOwnProperty.call(
       backup, 'playerValueMultipliers')
       ? market.validatePlayerMultipliers(backup.playerValueMultipliers) : null;
+    const hasBinder = Object.prototype.hasOwnProperty.call(backup,'displayBinder');
+    if (hasBinder && !window.DBLDisplayBinder?.validateLayout)
+      throw Error('Binder backup tools unavailable.');
+    const incomingBinder = hasBinder ? window.DBLDisplayBinder.validateLayout(backup.displayBinder) : null;
     // Backups from before the pity system are valid and do not reset the
     // destination's local streak progress.
     const incomingPity = Object.prototype.hasOwnProperty.call(backup, 'pity')
@@ -1258,7 +1264,7 @@
     }
     const importedArchive = validateArchive(backup.archive1968);
     return {cards, archive1969:validate69(backup.archive1969), archive1968:importedArchive, packSources: incomingPacks, pity: incomingPity,
-      playerValueMultipliers:incomingMultipliers, marketTaken:incomingMarketTaken};
+      playerValueMultipliers:incomingMultipliers, displayBinder:incomingBinder, marketTaken:incomingMarketTaken};
   }
 
   function planCollectionMerge(backup) {
@@ -1280,6 +1286,8 @@
     const multiplierPreview = incoming.playerValueMultipliers === null
       ? {added:0,updated:0,changed:false}
       : market.previewPlayerMultiplierMerge(incoming.playerValueMultipliers);
+    const binderPreview = incoming.displayBinder === null ? {added:0,changed:false} :
+      window.DBLDisplayBinder.previewMerge(incoming.displayBinder);
     const next = new Map([...collection].map(([id, item]) =>
       [id, {...item, sourceCounts: {...item.sourceCounts},
         tradeSpent:{...(item.tradeSpent || {})}}]));
@@ -1398,10 +1406,11 @@
       totalCards: [...next.values()].reduce((n, card) => n + card.count, 0),
       totalEditions: [...next.values()].filter(c => c.count > 0).length,
       totalPacks: nextPacks,
-      unchanged: !cardChanged && !multiplierPreview.changed
+      addedBinderCards:binderPreview.added, binderChanged:binderPreview.changed,
+      unchanged: !cardChanged && !multiplierPreview.changed && !binderPreview.changed
     };
     return {info, next, nextArchive, nextArchive69, nextPacks, nextPackSources, nextPity, cardChanged,
-      nextMarketTaken, playerValueMultipliers:incoming.playerValueMultipliers};
+      nextMarketTaken, playerValueMultipliers:incoming.playerValueMultipliers, displayBinder:incoming.displayBinder};
   }
 
   function previewCollectionMerge(backup) {
@@ -1454,6 +1463,12 @@
           return {...plan.info,saved:plan.cardChanged,multiplierSaved:false,
             multiplierError:merged.error};
         }
+      }
+      if (plan.displayBinder !== null) {
+        const merged = window.DBLDisplayBinder.mergeBackup(plan.displayBinder);
+        if (!merged.ok) return {...plan.info,saved:plan.cardChanged,multiplierSaved:true,binderSaved:false,
+          binderError:merged.error};
+        return {...plan.info,saved:true,multiplierSaved:true,binderSaved:true,addedBinderCards:merged.added};
       }
       return {...plan.info,saved:true,multiplierSaved:true};
     } finally {
