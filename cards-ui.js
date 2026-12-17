@@ -498,9 +498,7 @@
         'No 1968 Topps cards are available. Upload a league export that includes the 1968 season.';
       else if (packType === 'topps-1968') status.textContent =
         format(s.toppsPoolSize) + ' 1968 Topps editions available. Open a five-card Topps-only pack.';
-      else if (s.poolSize) status.textContent =
-        format(s.poolSize) + ' players available from the ' + s.season +
-        ' export. Open packs and collect DBL legends from every era.';
+      else if (s.poolSize) status.textContent = '';
       else status.textContent =
         'Open the Cards tab to load players from the uploaded league file.';
     }
