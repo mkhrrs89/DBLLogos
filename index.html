@@ -45,7 +45,7 @@
     <link rel="stylesheet" href="./champion-grid.css?v=20261015-v1" />
     <link rel="stylesheet" href="./retired-numbers.css?v=20261023-chest-surnames" />
     <link rel="stylesheet" href="./recent-retirees.css?v=20261103-dead-table-layout-fix" />
-    <link rel="stylesheet" href="./logos-by-team.css" />
+    <link rel="stylesheet" href="./logos-by-team.css?v=20261217-franchise-navigation-v1" />
     <link rel="stylesheet" href="./headshot-backgrounds.css?v=20261021-fixed-aspect-overlay" />
     <link rel="stylesheet" href="./all-time-leaders.css?v=20260926-summary-face-center" />
     <link rel="stylesheet" href="./team-leaders.css?v=20261216-team-tenure-v1" />
@@ -980,7 +980,12 @@
 
         <section id="logosByTeamPanel" class="panel logos-by-team-panel" hidden>
           <div class="logos-by-team-controls">
-            <select id="logosByTeamSelect" class="sort-select logos-by-team-select" aria-label="Team" disabled></select>
+            <div class="logos-by-team-navigation">
+              <button id="logosByTeamPrev" class="logos-by-team-step" type="button" disabled>‹ Prev</button>
+              <select id="logosByTeamSelect" class="sort-select logos-by-team-select" aria-label="Team" disabled></select>
+              <button id="logosByTeamNext" class="logos-by-team-step" type="button" disabled>Next ›</button>
+            </div>
+            <label class="logos-by-team-active-only"><input id="logosByTeamActiveOnly" type="checkbox" /> Active franchises only</label>
           </div>
           <div id="logosByTeamBox" class="logos-by-team-box"></div>
         </section>
@@ -1706,7 +1711,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
     <script src="./league-file-hub.js?v=20261029-previous-file-comparison"></script>
-    <script src="./app.js?v=20261029-home-startup"></script>
+    <script src="./app.js?v=20261217-franchise-activity-v1"></script>
     <script src="./large-file-loader.js?v=20261027-direct-team-import"></script>
     <script src="./home-team-logos.js?v=20261106-home-team-badges"></script>
     <script src="./home-franchise-records.js?v=20261204-v1"></script>
@@ -1734,7 +1739,7 @@
     <script src="./storylines.js?v=20261119-storylines-v1"></script>
     <script src="./notes-timeline.js?v=20261118-notes-history-v1"></script>
     <script src="./logos-by-year.js?v=20261012-exact-season"></script>
-    <script src="./logos-by-team.js?v=20261211-full-backup-v1"></script>
+    <script src="./logos-by-team.js?v=20261217-franchise-navigation-v1"></script>
     <script src="./headshot-backgrounds.js?v=20261021-vivid-red"></script>
     <script src="./champion-grid.js?v=20261015-v1"></script>
     <script src="./retired-numbers.js?v=20261023-arched-surnames"></script>
