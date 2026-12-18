@@ -2468,10 +2468,14 @@
         photo:player.publicImage
       });
     }
-    for (const card of [...toppsPlayerPool, ...toppsUniformPool,
-      ...undergroundBasePool, ...undergroundHeadlinerPool,
-      ...undergroundNicknamePool, ...teamSeasonPool, ...moments, ...topps69Pool])
-      add(card);
+    // All live collectible insert/issue pools; Heritage player parallels
+    // and eligible signed copies were added above. Background Test and
+    // unreleased previews are deliberately not market inventory.
+    for (const cards of [toppsPlayerPool, toppsUniformPool,
+      undergroundBasePool, undergroundHeadlinerPool, undergroundNicknamePool,
+      teamSeasonPool, moments, topps69Pool]) {
+      for (const card of cards) add(card);
+    }
     catalogFile = poolFile;
     marketOffersFile = null;
     cachedMarketOffers = [];
@@ -2499,21 +2503,39 @@
       return ((t ^ t >>> 14) >>> 0) / 4294967296;
     };
   };
-  // Modest market-only preference for unsigned parallels and inserts.
-  // Base issues (including the separate Topps/Underground base sets)
-  // remain neutral. A signed card receives the autograph weight only.
+  // Market-only preference: keep the existing unsigned parallel/insert
+  // bonus and autograph discount, then favor higher estimated values.
   function marketOfferWeight(card) {
     if (card.autograph === true) return .75;
     if (['crome','refractor','black-label',TEAM_INSERT.id,TOPPS_UNIFORM.id,TOPPS69_UNIFORM.id,
         UNDERGROUND_HEADLINER.id,UNDERGROUND_NICKNAME.id,MOMENT.id].includes(card.rarity)) return 1.30;
     return 1;
   }
+  // The input is sorted by decreasing value. Use the midpoint of tied
+  // prices so card IDs never affect the odds for equally valuable cards.
+  // Every eligible card retains a positive chance, including the cheapest
+  // and the most expensive. A bounded percentile avoids runaway prices
+  // (including custom player multipliers) dominating the daily shop.
+  function weightedMarketChoices(ranked) {
+    const result = [];
+    for (let i=0; i<ranked.length;) {
+      let end = i+1;
+      while (end<ranked.length && ranked[end].value===ranked[i].value) end++;
+      const percentile = ranked.length===1 ? 1 :
+        1 - (i+(end-1))/2/(ranked.length-1);
+      const valueWeight = 1 + 40*Math.pow(percentile,6);
+      for (;i<end;i++) result.push({
+        ...ranked[i], weight:valueWeight*marketOfferWeight(ranked[i].card)
+      });
+    }
+    return result;
+  }
   function chooseMarketOffer(choices, rng) {
     let total = 0;
-    for (const row of choices) total += marketOfferWeight(row.card);
+    for (const row of choices) total += row.weight;
     let draw = rng() * total;
     for (const row of choices) {
-      draw -= marketOfferWeight(row.card);
+      draw -= row.weight;
       if (draw < 0) return row;
     }
     return choices[choices.length-1];
@@ -2540,19 +2562,27 @@
       .filter(row => Number.isFinite(row.value) && row.value >= 0)
       .sort((a,b) => b.value - a.value || a.card.id.localeCompare(b.card.id));
     if (!ranked.length) return [];
-    // Most offers fall within the upper-middle priced cohort; a smaller
-    // full-catalog draw allows every eligible tradable edition a chance,
-    // without affecting pack odds.
-    const upperMiddle = ranked.slice(Math.floor(ranked.length*.08),
-      Math.max(1,Math.ceil(ranked.length*.57)))
-      .filter(row => row.value > 0);
-    const improved = ranked.slice(Math.floor(ranked.length*.06),Math.max(1,Math.ceil(ranked.length*.46))).filter(row=>row.value>0);
+    // Six offers favor high values across the entire live catalog. Four
+    // draw from distinct rarity/insert groups, with the same value bias
+    // inside each group, so small sets have meaningful shelf exposure.
+    // No released set or price cohort is excluded from the global draws.
+    const globalChoices = weightedMarketChoices(ranked);
+    const bySet = new Map();
+    for (const row of ranked) {
+      const set = row.card.rarity;
+      if (!bySet.has(set)) bySet.set(set,[]);
+      bySet.get(set).push(row);
+    }
+    for (const [set,rows] of bySet) bySet.set(set,weightedMarketChoices(rows));
+    const unusedSets = [...bySet.keys()].sort();
     const selected = new Set(), offers=[];
     for (let index=0; index<MARKET_PARTNERS.length; index++) {
-      // Keep the existing price cohorts; apply edition weights within each.
-      const pool = index<5 ? (rng()<.18 || !upperMiddle.length ? ranked : upperMiddle) : (rng()<.14 || !improved.length ? ranked : improved);
-      let choices = pool.filter(row => !selected.has(row.card.id));
-      if (!choices.length) choices = ranked.filter(row => !selected.has(row.card.id));
+      let choices;
+      if (index<4 && unusedSets.length) {
+        const set = unusedSets.splice(Math.floor(rng()*unusedSets.length),1)[0];
+        choices = bySet.get(set).filter(row => !selected.has(row.card.id));
+      }
+      if (!choices?.length) choices = globalChoices.filter(row => !selected.has(row.card.id));
       if (!choices.length) break;
       const item=chooseMarketOffer(choices,rng);
       selected.add(item.card.id);
