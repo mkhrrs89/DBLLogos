@@ -82,6 +82,30 @@
 
   async function scan(file,stream,report){
     const names=new Map(),logs=new Map(),games=[],years=new Set(),seen=new Set();
+    const clubs=new Map(), portraits=new Map();
+    const label=t=>[t?.region,t?.name].filter(Boolean).join(' ').trim();
+    const image=t=>t?.imgURL||t?.imgURLSmall||'';
+    await stream.forEachTopLevelArrayItem(file,'teams',t=>{
+      if(t?.tid==null)return;
+      clubs.set(String(t.tid),{name:label(t)||t.abbrev,logo:image(t)});
+      for(const season of Array.isArray(t.seasons)?t.seasons:[]){
+        if(season?.season==null)continue;
+        clubs.set(t.tid+':'+season.season,{
+          name:label({region:season.region||t.region,name:season.name||t.name})||season.abbrev||t.abbrev,
+          logo:image(season)||image(t)
+        });
+      }
+    });
+    const identities=new Map();
+    function identity(t,year){
+      const key=(t.tid??(label(t)||t.abbrev))+':'+year;
+      if(!identities.has(key)){
+        const historical=clubs.get(key),current=clubs.get(String(t.tid));
+        identities.set(key,{name:historical?.name||(t.region && label(t))||current?.name||label(t)||t.abbrev||'Unknown team',
+          logo:historical?.logo||image(t)||current?.logo||''});
+      }
+      return identities.get(key);
+    }
     let boxes=0;
     await stream.forEachTopLevelArrayItem(file,'games',g=>{
       const year=Number(g?.season ?? g?.year);
@@ -93,12 +117,12 @@
         if(seen.has(key)) return;
         seen.add(key);
       }
-      const labels=teams.map(t=>[t.region,t.name].filter(Boolean).join(' ')||t.abbrev||('Team '+t.tid));
+      const labels=teams.map(t=>identity(t,year));
       let appeared=false;
       teams.forEach((team,side)=>{
         const index=games.length;
         games.push({year,post:g.playoffs?1:0,day:Number(g.day)||0,id:Number(g.gid??boxes),
-          team:labels[side],opp:teams[1-side].abbrev||labels[1-side]});
+          team:labels[side],opp:labels[1-side].name});
         for(const p of Array.isArray(team.players)?team.players:[]){
           if(p?.pid==null || Number(p.pid)<0) continue;
           const s=p.stats||p.stat||p;
@@ -112,6 +136,7 @@
           if(!Number.isSafeInteger(pid)) continue;
           if(!logs.has(pid)) logs.set(pid,[]);
           if(!names.has(pid) && nameOf(p)) names.set(pid,nameOf(p));
+          if(!portraits.has(pid) && image(p)) portraits.set(pid,image(p));
           logs.get(pid).push(index,pts,reb,ast,stl,blk);
           appeared=true;
         }
@@ -119,12 +144,6 @@
       if(appeared){years.add(year);boxes++;}
       if(appeared && boxes%2000===0) report('Reading box scores · '+boxes.toLocaleString()+' games');
     });
-    if([...logs.keys()].some(pid=>!names.has(pid))){
-      report('Looking up player names…');
-      await stream.forEachTopLevelArrayItem(file,'players',p=>{
-        if(p && logs.has(Number(p.pid)) && nameOf(p)) names.set(Number(p.pid),nameOf(p));
-      });
-    }
     const results=[];
     let done=0;
     report('Comparing player streaks…');
@@ -136,7 +155,19 @@
       if(++done%500===0) report('Compared '+done.toLocaleString()+' players');
     }
     results.sort((a,b)=>b.score-a.score||b.year-a.year||a.pid-b.pid);
-    return {results,boxes,years:years.size};
+    const featured=new Set(results.map(r=>r.pid));
+    for(const pid of portraits.keys()) if(!featured.has(pid)) portraits.delete(pid);
+    if(featured.size){
+      report('Matching player portraits…');
+      await stream.forEachTopLevelArrayItem(file,'players',p=>{
+        if(p?.pid==null||!featured.has(Number(p.pid)))return;
+        const pid=Number(p.pid);
+        if(nameOf(p)) names.set(pid,nameOf(p));
+        if(image(p)) portraits.set(pid,image(p));
+      });
+      for(const r of results) r.name=names.get(r.pid)||r.name;
+    }
+    return {results,boxes,years:years.size,portraits};
   }
 
   if(typeof document==='undefined'){
@@ -154,7 +185,7 @@
   const panel=document.getElementById('notableStreaksPanel'),hub=window.DBLLeagueFileHub;
   if(!panel||!hub) return;
   const src=document.currentScript.src;
-  const status=panel.querySelector('[role=status]'),list=panel.querySelector('ol');
+  const status=panel.querySelector('[role=status]'),list=panel.querySelector('tbody'),wrap=panel.querySelector('.streak-scroll');
   const more=panel.querySelector('button');
   let file=null,job=null,data=null,shown=0;
   const el=(tag,value,cls)=>{
@@ -163,23 +194,49 @@
     if(cls) node.className=cls;
     return node;
   };
+  function badge(url,name,cls){
+    const frame=el('span',null,cls);
+    const initials=name.split(/\s+/).filter(Boolean).map(x=>x[0]);
+    frame.textContent=initials.length>1?initials[0]+initials.at(-1):name.slice(0,2);
+    frame.title=name;
+    if(typeof url==='string' && url.trim()){
+      const img=el('img');
+      img.alt='';img.loading='lazy';img.decoding='async';
+      const fallback=frame.textContent;
+      img.addEventListener('error',()=>{frame.textContent=fallback;},{once:true});
+      img.src=url.trim();
+      frame.replaceChildren(img);
+    }
+    return frame;
+  }
   function page(){
+    wrap.hidden=!data.results.length;
     const end=Math.min(data.results.length,shown+25);
     for(;shown<end;shown++){
       const r=data.results[shown],len=r.lines.length;
       const phase=!r.playoffs?'Regular season':r.playoffs===len?'Playoffs':'Regular season + playoffs';
-      const item=el('li'),head=el('div',null,'streak-head'),title=el('div');
-      title.append(el('strong',r.name),el('div',r.year+' · '+r.teams.join(' / ')+' · '+phase,'subtle'));
-      head.append(el('span',String(shown+1),'streak-rank'),title,el('b',len+' games'));
-      const table=el('table');
+      const item=el('tr',null,'streak-entry'),photo=el('td'),logos=el('td'),title=el('th');
+      title.scope='row';
+      photo.append(badge(data.portraits.get(r.pid),r.name,'streak-photo'));
+      for(const t of r.teams) logos.append(badge(t.logo,t.name,'streak-logo'));
+      title.append(el('strong',r.name),el('div',r.teams.map(t=>t.name).join(' / '),'subtle'));
+      const period=el('td',r.year);
+      period.append(el('div',phase,'subtle'));
+      const labels=el('td','Streak');
+      labels.append(el('div','Usual','subtle'));
+      item.append(el('td',shown+1,'streak-rank'),photo,logos,title,period,el('td',len),labels);
+      r.run.forEach((v,i)=>{
+        const cell=el('td',v.toFixed(1));
+        cell.append(el('div',r.usual[i].toFixed(1),'subtle'));
+        item.append(cell);
+      });
       function row(target,labels,header=false){
         const tr=el('tr');
         labels.forEach((v,i)=>tr.append(el(header||i===0?'th':'td',v)));
         target.append(tr);
       }
-      row(table,['Per game',...fields],true);
-      row(table,['Streak',...r.run.map(v=>v.toFixed(1))]);
-      row(table,['Usual',...r.usual.map(v=>v.toFixed(1))]);
+      const extra=el('tr',null,'streak-extra'),cell=el('td');
+      cell.colSpan=12;
       const details=el('details');
       details.append(el('summary','Appearances '+r.lines[0][0]+'–'+r.lines[len-1][0]+' · Game log'));
       details.addEventListener('toggle',()=>{
@@ -189,8 +246,7 @@
         for(const [i,post,opp,...stats] of r.lines) row(log,[i+(post?' PO':'')+' · '+opp,...stats]);
         details.append(el('p','Usual averages use '+r.count+' surrounding appearances. PO indicates playoffs.','subtle'),log);
       });
-      item.append(head,table,details);
-      list.append(item);
+      cell.append(details);extra.append(cell);list.append(item,extra);
     }
     more.hidden=shown>=data.results.length;
     more.textContent='Show more streaks';
@@ -224,7 +280,7 @@
   function accept(next){
     if(file===next)return;
     job?.terminate();job=null;file=next;data=null;shown=0;
-    list.replaceChildren();more.hidden=true;
+    list.replaceChildren();wrap.hidden=true;more.hidden=true;
     status.textContent=file?'Ready to analyze game logs.':'Load a league file with player box scores.';
     start();
   }

@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="./bar-chart-race.css?v=20261216-adaptive-values-v1" />
     <link rel="stylesheet" href="./home.css?v=20261204-franchise-records-v1" />
     <link rel="stylesheet" href="./home-major-events.css?v=20261119-midseason-major-v1" />
-    <link rel="stylesheet" href="./notable-streaks.css?v=1" />
+    <link rel="stylesheet" href="./notable-streaks.css?v=2" />
     <link rel="stylesheet" href="./best-groups.css?v=20261204-v1" />
     <link rel="stylesheet" href="./home-team-logos.css?v=20261106-home-team-badges" />
     <link rel="stylesheet" href="./home-notes.css?v=20261118-home-notes-v1" />
@@ -1203,7 +1203,16 @@
             <p>Production counts points, rebounds × 1.2, assists × 1.6, and steals and blocks × 2.5. A run must average at least 20 in production, improve by at least 8 and 30%, and beat the baseline by 4 in at least 70% of games. Even without the best game, the gain must average at least 5.</p>
             <p>Bigger jumps, higher production, longer runs and stronger comparison samples rank higher. Overlapping runs for the same player are combined by keeping the strongest. Only games with player box scores in this export can be analyzed.</p>
           </details>
-          <ol class="streak-list"></ol>
+          <div class="streak-scroll" role="region" aria-label="Ranked streaks" tabindex="0" hidden>
+            <table class="streak-board" aria-label="Notable streaks and usual per-game averages">
+              <thead><tr>
+                <th scope="col">#</th><th scope="col" aria-label="Portrait"></th><th scope="col" aria-label="Team logo"></th>
+                <th scope="col">Player / Team</th><th scope="col">Season</th><th scope="col">GP</th><th scope="col">Per game</th>
+                <th scope="col">PTS</th><th scope="col">REB</th><th scope="col">AST</th><th scope="col">STL</th><th scope="col">BLK</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
           <button type="button" hidden>Show more streaks</button>
         </section>
         <section id="bestGroupsPanel" class="panel dbl-groups-panel" aria-labelledby="bestGroupsTitle" hidden>
@@ -1782,7 +1791,7 @@
     <script src="./encyclopedia.js?v=20261211-modular-v2"></script>
     <script src="./tab-router.js?v=20261215-global-new-file-v1"></script>
     <script src="./bar-chart-race.js?v=20261216-adaptive-values-v1"></script>
-    <script src="./notable-streaks.js?v=1"></script>
+    <script src="./notable-streaks.js?v=2"></script>
     <script src="./best-groups.js?v=20261204-v2"></script>
     <script src="./shortcuts.js?v=20261215-header-icons-v1"></script>
   </body>
