@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="./bar-chart-race.css?v=20261216-adaptive-values-v1" />
     <link rel="stylesheet" href="./home.css?v=20261204-franchise-records-v1" />
     <link rel="stylesheet" href="./home-major-events.css?v=20261119-midseason-major-v1" />
+    <link rel="stylesheet" href="./notable-streaks.css?v=1" />
     <link rel="stylesheet" href="./best-groups.css?v=20261204-v1" />
     <link rel="stylesheet" href="./home-team-logos.css?v=20261106-home-team-badges" />
     <link rel="stylesheet" href="./home-notes.css?v=20261118-home-notes-v1" />
@@ -216,6 +217,7 @@
               <button id="allTimeLeadersTabBtn" class="tab-btn" type="button" aria-selected="false">All-Time Leaders</button>
               <button id="teamLeadersTabBtn" class="tab-btn" type="button" aria-selected="false">Team Leaders</button>
               <button id="bestGroupsTabBtn" class="tab-btn" data-panel-id="bestGroupsPanel" type="button" aria-selected="false">Best Duos and Trios</button>
+              <button id="notableStreaksTabBtn" class="tab-btn" data-panel-id="notableStreaksPanel" type="button" aria-selected="false">Notable Streaks</button>
               <button id="playersOfMonthTabBtn" class="tab-btn" type="button" aria-selected="false">Players of the Month</button>
               <button id="hallOfFameTabBtn" class="tab-btn" type="button" aria-selected="false">Hall of Fame</button>
               <button id="recentRetireesTabBtn" class="tab-btn" type="button" aria-selected="false">Recent Retirees</button>
@@ -1192,6 +1194,18 @@
           </div>
         </section>
 
+        <section id="notableStreaksPanel" class="panel" aria-labelledby="notableStreaksTitle" hidden>
+          <h2 id="notableStreaksTitle">Notable Streaks</h2>
+          <p class="subtle" role="status">Load a league file with player box scores.</p>
+          <details class="streak-method">
+            <summary>How streaks are ranked</summary>
+            <p>Each run covers at least five consecutive player appearances within one season, including playoffs. Games missed don’t count. Usual averages use up to 40 appearances on each side of the run, including nearby seasons, with at least 12 comparison games.</p>
+            <p>Production counts points, rebounds × 1.2, assists × 1.6, and steals and blocks × 2.5. A run must average at least 20 in production, improve by at least 8 and 30%, and beat the baseline by 4 in at least 70% of games. Even without the best game, the gain must average at least 5.</p>
+            <p>Bigger jumps, higher production, longer runs and stronger comparison samples rank higher. Overlapping runs for the same player are combined by keeping the strongest. Only games with player box scores in this export can be analyzed.</p>
+          </details>
+          <ol class="streak-list"></ol>
+          <button type="button" hidden>Show more streaks</button>
+        </section>
         <section id="bestGroupsPanel" class="panel dbl-groups-panel" aria-labelledby="bestGroupsTitle" hidden>
           <h2 id="bestGroupsTitle">Best Duos and Trios</h2>
           <p class="subtle">Discover the league's strongest teammate combinations, past and present.</p>
@@ -1768,6 +1782,7 @@
     <script src="./encyclopedia.js?v=20261211-modular-v2"></script>
     <script src="./tab-router.js?v=20261215-global-new-file-v1"></script>
     <script src="./bar-chart-race.js?v=20261216-adaptive-values-v1"></script>
+    <script src="./notable-streaks.js?v=1"></script>
     <script src="./best-groups.js?v=20261204-v2"></script>
     <script src="./shortcuts.js?v=20261215-header-icons-v1"></script>
   </body>
