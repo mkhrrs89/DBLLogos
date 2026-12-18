@@ -1386,6 +1386,7 @@
     front.appendChild(photo);
     front.appendChild(make('strong','dbl-moment-title',card.name));
     front.appendChild(make('span','dbl-moment-subtitle',card.subtitle));
+    if (teamVariant(card) !== 'base') front.appendChild(make('span', 'dbl-cards-foil'));
     return front;
   }
   function momentBack(card,back) {
@@ -1395,6 +1396,7 @@
     back.appendChild(make('span','dbl-moment-date',card.date));
     back.appendChild(make('span','dbl-moment-story',card.story));
     back.appendChild(make('span','dbl-moment-imprint','HERITAGE · LEAGUE ARCHIVE'));
+    if (teamVariant(card) !== 'base') back.appendChild(make('span', 'dbl-cards-foil'));
     back.appendChild(favoriteAction(card));
     return back;
   }
