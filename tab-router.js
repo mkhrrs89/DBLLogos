@@ -51,6 +51,31 @@
   const mobileClose = document.getElementById('mobileNavClose');
   const mobileBackdrop = document.getElementById('mobileNavBackdrop');
   const mobileMedia = window.matchMedia('(max-width: 820px), (any-pointer: coarse) and (max-width: 1100px)');
+  // Measure the last control, not scrollWidth, which includes open menus.
+  // Full text stays in the DOM for saved shortcuts and accessible labels.
+  function fitDesktopNav() {
+    if (mobileMedia.matches) {
+      delete tabBar.dataset.fit;
+      return;
+    }
+    const last = tabBar.lastElementChild;
+    if (!last) return;
+    const right = tabBar.getBoundingClientRect().right;
+    for (const mode of ['full','tight','short','tiny']) {
+      tabBar.dataset.fit = mode;
+      if (last.getBoundingClientRect().right <= right - (mode === 'full' ? 9 : 6)) break;
+    }
+  }
+  fitDesktopNav();
+  if (window.ResizeObserver) {
+    const sizes = new ResizeObserver(fitDesktopNav);
+    sizes.observe(tabBar);
+    const count = document.getElementById('shortcutsCount');
+    if (count) sizes.observe(count);
+  } else window.addEventListener('resize', fitDesktopNav);
+  mobileMedia.addEventListener?.('change', fitDesktopNav);
+  document.fonts?.ready.then(fitDesktopNav);
+
   let drawerOpen = false;
   const previousInert = new Map();
 

@@ -13,7 +13,7 @@
         document.documentElement.dataset.theme = 'orange';
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261215-compact-header-icons-v2" />
+    <link rel="stylesheet" href="./styles.css?v=20261218-compact-nav-v1" />
     <link rel="stylesheet" href="./bar-chart-race.css?v=20261216-adaptive-values-v1" />
     <link rel="stylesheet" href="./home.css?v=20261204-franchise-records-v1" />
     <link rel="stylesheet" href="./home-major-events.css?v=20261119-midseason-major-v1" />
@@ -39,7 +39,7 @@
     <link rel="stylesheet" href="./topps-1970.css?v=20261119-prelaunch-1970-v1" />
     <link rel="stylesheet" href="./story-generator.css?v=20261128-manual-story-cast-v2" />
     <link rel="stylesheet" href="./storylines.css?v=20261119-storylines-v1" />
-    <link rel="stylesheet" href="./encyclopedia.css?v=20261211-modular-v2" />
+    <link rel="stylesheet" href="./encyclopedia.css?v=20261218-compact-nav-v1" />
     <link rel="stylesheet" href="./notes-timeline.css?v=20261118-notes-history-v1" />
     <link rel="stylesheet" href="./color-schemes.css?v=20260922-colored-headers" />
     <link rel="stylesheet" href="./logos-by-year.css?v=20261012-fallbacks" />
@@ -181,23 +181,23 @@
             <button id="mobileNavClose" type="button" aria-label="Close navigation">×</button>
           </div>
           <button id="homeTabBtn" class="tab-btn active" type="button" aria-selected="true">Home</button>
-          <button id="encyclopediaTabBtn" class="tab-btn" type="button" aria-selected="false" data-panel-id="encyclopediaPanel">Encyclopedia</button>
+          <button id="encyclopediaTabBtn" class="tab-btn" type="button" aria-selected="false" data-panel-id="encyclopediaPanel" aria-label="Encyclopedia" title="Encyclopedia" data-short="Encyc." data-tiny="Encyc."><span class="nav-name">Encyclopedia</span></button>
           <button id="cardsTabBtn" class="tab-btn" type="button" aria-selected="false">Cards</button>
-          <button id="barChartRaceTabBtn" class="tab-btn" type="button" aria-selected="false">Bar Chart Race</button>
+          <button id="barChartRaceTabBtn" class="tab-btn" type="button" aria-selected="false" aria-label="Bar Chart Race" title="Bar Chart Race" data-short="BCR" data-tiny="BCR"><span class="nav-name">Bar Chart Race</span></button>
           <details id="shortcutsTabGroup" class="tab-group dbl-shortcuts-group">
-            <summary class="tab-group-toggle">Shortcuts <span id="shortcutsCount" class="dbl-shortcuts-count" hidden></span></summary>
+            <summary class="tab-group-toggle" aria-label="Shortcuts" title="Shortcuts" data-short="Shortcuts" data-tiny="Pins"><span class="nav-name">Shortcuts</span> <span id="shortcutsCount" class="dbl-shortcuts-count" hidden></span></summary>
             <div id="shortcutsMenu" class="tab-group-menu dbl-shortcuts-menu" data-tab-group="shortcuts"
               aria-label="Your pinned pages"></div>
           </details>
           <details class="tab-group">
-            <summary class="tab-group-toggle">Stories</summary>
+            <summary class="tab-group-toggle" aria-label="Stories" title="Stories" data-short="Stories" data-tiny="Stories"><span class="nav-name">Stories</span></summary>
             <div class="tab-group-menu" data-tab-group="stories">
               <button id="storiesTabBtn" class="tab-btn" type="button" aria-selected="false" data-panel-id="storiesPanel">Stories</button>
               <button id="storylinesTabBtn" class="tab-btn" type="button" aria-selected="false">Storylines</button>
             </div>
           </details>
           <details class="tab-group">
-            <summary class="tab-group-toggle">Franchise &amp; Design</summary>
+            <summary class="tab-group-toggle" aria-label="Aesthetics" title="Aesthetics" data-short="Aesthetics" data-tiny="Aesth."><span class="nav-name">Aesthetics</span></summary>
             <div class="tab-group-menu" data-tab-group="design">
               <button id="logosTabBtn" class="tab-btn" type="button" aria-selected="false">Logos</button>
               <button id="logosByYearTabBtn" class="tab-btn" type="button" aria-selected="false">Logos by Year</button>
@@ -210,7 +210,7 @@
           </details>
 
           <details class="tab-group">
-            <summary class="tab-group-toggle">Stats &amp; History</summary>
+            <summary class="tab-group-toggle">Stats</summary>
             <div class="tab-group-menu" data-tab-group="history">
               <button id="rankingsTabBtn" class="tab-btn" type="button" aria-selected="false">All-Time Teams</button>
               <button id="championGridTabBtn" class="tab-btn" type="button" aria-selected="false">Champion Grid</button>
@@ -230,7 +230,7 @@
           </details>
 
           <details class="tab-group">
-            <summary class="tab-group-toggle">Players &amp; Scouting</summary>
+            <summary class="tab-group-toggle" aria-label="Players &amp; Scouting" title="Players &amp; Scouting" data-short="Players / Scout" data-tiny="Plyr/Sct."><span class="nav-name">Players &amp; Scouting</span></summary>
             <div class="tab-group-menu" data-tab-group="players">
               <button id="ratingsTabBtn" class="tab-btn" type="button" aria-selected="false">Ratings</button>
               <button id="playerStocksTabBtn" class="tab-btn" type="button" aria-selected="false">Player Stocks</button>
@@ -241,7 +241,7 @@
           </details>
 
           <details class="tab-group">
-            <summary class="tab-group-toggle">League</summary>
+            <summary class="tab-group-toggle" aria-label="League" title="League" data-short="League" data-tiny="Lg."><span class="nav-name">League</span></summary>
             <div class="tab-group-menu" data-tab-group="league">
               <button id="teamsTabBtn" class="tab-btn" type="button" aria-selected="false">Teams</button>
               <button id="newsTabBtn" class="tab-btn" type="button" aria-selected="false">News</button>
@@ -843,9 +843,7 @@
         <section id="encyclopediaPanel" class="panel dbl-encyclopedia" aria-labelledby="encyclopediaTitle" hidden>
           <header class="ency-hero">
             <div>
-              <p class="eyebrow">DBL Historical Archive</p>
               <h2 id="encyclopediaTitle">Encyclopedia</h2>
-              <p>Explore the league's people, places, seasons and stories.</p>
             </div>
             <div class="ency-actions">
               <a class="ency-button" href="https://app.pagescms.org/" target="_blank" rel="noopener noreferrer">Edit lore ↗</a>
@@ -1789,7 +1787,7 @@
     <script src="./encyclopedia-portraits.js?v=20261210-v1"></script>
     <script src="./encyclopedia-layout.js?v=20261211-v2"></script>
     <script src="./encyclopedia.js?v=20261211-modular-v2"></script>
-    <script src="./tab-router.js?v=20261215-global-new-file-v1"></script>
+    <script src="./tab-router.js?v=20261218-compact-nav-v1"></script>
     <script src="./bar-chart-race.js?v=20261216-adaptive-values-v1"></script>
     <script src="./notable-streaks.js?v=2"></script>
     <script src="./best-groups.js?v=20261204-v2"></script>

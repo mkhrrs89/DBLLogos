@@ -1631,3 +1631,18 @@ body.fullscreen-open {
   .dbl-header-new-file { min-height:32px; padding:5px 8px; }
   .topbar .topbar-actions { flex:1 0 100%; width:100%; }
 }
+
+/* Fit the desktop controls without clipping their drop-down menus. */
+#mainNavigation[data-fit] { flex-wrap:nowrap; }
+#mainNavigation[data-fit] > :is(.tab-btn,.tab-group) { flex:0 0 auto; }
+#mainNavigation[data-fit] > .tab-btn, #mainNavigation[data-fit] .tab-group-toggle { white-space:nowrap; }
+#mainNavigation[data-fit] > .tab-group:nth-last-child(-n+4) > .tab-group-menu { left:auto; right:0; }
+#mainNavigation[data-fit]:not([data-fit="full"]) { gap:4px; padding-inline:5px; }
+#mainNavigation[data-fit]:not([data-fit="full"]) .tab-group-toggle,
+#mainNavigation[data-fit]:not([data-fit="full"]) > .tab-btn { padding-inline:7px; gap:5px; }
+#mainNavigation:is([data-fit="short"],[data-fit="tiny"]) .nav-name { display:none; }
+#mainNavigation[data-fit="short"] [data-short]::before { content:attr(data-short); }
+#mainNavigation[data-fit="tiny"] [data-tiny]::before { content:attr(data-tiny); }
+#mainNavigation[data-fit="tiny"] { gap:3px; }
+#mainNavigation[data-fit="tiny"]:not([data-fit="full"]) .tab-group-toggle,
+#mainNavigation[data-fit="tiny"]:not([data-fit="full"]) > .tab-btn { font-size:.76rem; padding-inline:5px; gap:3px; }
