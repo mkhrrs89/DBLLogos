@@ -120,10 +120,10 @@
     for (const [key, url] of Object.entries(value)) {
       if (category === 'headshotBackgrounds' || category === 'headshotBackgroundStatuses') {
         const year = Number(key);
-        if (!Number.isInteger(year) || year < 1916 || year > 2045) continue;
+        if (!/^back-(?:[1-9]|10)$/.test(key) && (!Number.isInteger(year) || year < 1916 || year > 2045)) continue;
       }
       if (category === 'headshotBackgroundStatuses') {
-        if (url === 'confirmed' || url === 'unsure' || url === 'disliked') cleaned[String(Number(key))] = url;
+        if (url === 'confirmed' || url === 'unsure' || url === 'disliked') cleaned[key.startsWith('back-') ? key : String(Number(key))] = url;
         continue;
       }
       if (typeof url !== 'string' || !url.trim()) continue;
