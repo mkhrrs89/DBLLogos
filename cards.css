@@ -5231,3 +5231,11 @@
 .dbl-display-binder-dialog-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
 .dbl-display-binder-dialog-actions button[hidden]{display:none!important}
 @media(max-width:480px){.dbl-display-binder-toolbar{gap:5px}.dbl-display-binder-btn{padding:5px 7px;font-size:.73rem}.dbl-display-binder-page{font-size:.73rem}.dbl-display-binder-pocket{padding:1px}}
+
+.dbl-display-binder-name{box-sizing:border-box;width:100%;margin:0 0 10px;padding:8px 10px;font:inherit;color:var(--text);background:var(--panel-2);border:1px solid var(--line-strong);border-radius:7px}
+.dbl-display-binder-pocket>.dbl-cards-card{touch-action:none;-webkit-user-drag:none}
+.dbl-display-binder-pocket img{-webkit-user-drag:none}
+.dbl-display-binder-pocket.is-drag-source{opacity:.45}
+.dbl-display-binder-pocket.is-drop-target{outline:2px solid var(--accent,#e8c06a);outline-offset:1px}
+.dbl-binder-drag-ghost{position:fixed!important;z-index:2147483647!important;pointer-events:none!important;transform:translate(-50%,-50%)!important;margin:0!important;opacity:.88;box-shadow:0 8px 24px #0008}
+.dbl-binder-drag-ghost *{pointer-events:none!important}
