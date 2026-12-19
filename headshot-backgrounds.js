@@ -18,17 +18,27 @@
   const status = document.getElementById('headshotBackgroundsStatus');
   if (!wrap || !importButton || !exportButton || !importFile) return;
 
+  function slotKey(value) {
+    if (/^back-(?:[1-9]|10)$/.test(value)) return value;
+    const year = Number(value);
+    return Number.isInteger(year) && year >= FIRST_YEAR && year <= LAST_YEAR ? String(year) : null;
+  }
+
+  function slotLabel(key) {
+    return key.startsWith('back-') ? 'Background Back slot ' + key.slice(5) : key;
+  }
+
   function normalizeLinks(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
       throw new Error('Expected an object of year-to-image links.');
     }
     const cleaned = {};
     for (const [year, url] of Object.entries(value)) {
-      const numericYear = Number(year);
-      if (!Number.isInteger(numericYear) || numericYear < FIRST_YEAR || numericYear > LAST_YEAR) continue;
+      const key = slotKey(year);
+      if (!key) continue;
       if (typeof url !== 'string') continue;
       const trimmed = url.trim();
-      if (trimmed) cleaned[String(numericYear)] = trimmed;
+      if (trimmed) cleaned[key] = trimmed;
     }
     return cleaned;
   }
@@ -39,9 +49,9 @@
     }
     const cleaned = {};
     for (const [year, status] of Object.entries(value)) {
-      const numericYear = Number(year);
-      if (!Number.isInteger(numericYear) || numericYear < FIRST_YEAR || numericYear > LAST_YEAR) continue;
-      if (STATUS_CYCLE.includes(status) && status) cleaned[String(numericYear)] = status;
+      const key = slotKey(year);
+      if (!key) continue;
+      if (STATUS_CYCLE.includes(status) && status) cleaned[key] = status;
     }
     return cleaned;
   }
@@ -98,7 +108,7 @@
     if (!url) return;
     const image = document.createElement('img');
     image.src = url;
-    image.alt = 'Headshot background for ' + year;
+    image.alt = 'Headshot background for ' + slotLabel(year);
     image.loading = 'lazy';
     image.decoding = 'async';
     image.referrerPolicy = 'no-referrer';
@@ -122,9 +132,9 @@
     frame.style.setProperty('--headshot-rating-border-color', color || 'transparent');
     frame.style.boxShadow = color ? '0 0 0 2px ' + color : 'none';
     frame.setAttribute('aria-label',
-      'Background for ' + key + ': ' + STATUS_LABELS[current]
+      'Background for ' + slotLabel(key) + ': ' + STATUS_LABELS[current]
       + '. Activate to mark ' + STATUS_LABELS[next] + '.');
-    frame.title = key + ': ' + STATUS_LABELS[current] + ' — click to mark ' + STATUS_LABELS[next];
+    frame.title = slotLabel(key) + ': ' + STATUS_LABELS[current] + ' — click to mark ' + STATUS_LABELS[next];
     const marker = frame.querySelector('.headshot-background-rating-label');
     if (marker) {
       marker.textContent = current ? STATUS_LABELS[current] : '';
@@ -134,8 +144,21 @@
 
   function render() {
     const fragment = document.createDocumentFragment();
-    for (let year = FIRST_YEAR; year <= LAST_YEAR; year += 1) {
-      const key = String(year);
+    const previous = new Map(Array.from(wrap.querySelectorAll('details[data-section]'), el => [el.dataset.section, el.open]));
+    function section(id, title, open) {
+      const details = document.createElement('details');
+      details.className = 'headshot-background-section';
+      details.dataset.section = id;
+      details.open = previous.has(id) ? previous.get(id) : open;
+      const summary = document.createElement('summary');
+      summary.textContent = title;
+      const grid = document.createElement('div');
+      grid.className = 'banner-grid headshot-backgrounds-grid';
+      details.append(summary, grid);
+      fragment.appendChild(details);
+      return grid;
+    }
+    function addCard(grid, key) {
       const card = document.createElement('article');
       card.className = 'banner-card headshot-background-card';
 
@@ -170,7 +193,7 @@
       field.type = 'url';
       field.value = linksByYear[key] || '';
       field.placeholder = 'https://example.com/background.png';
-      field.setAttribute('aria-label', 'Headshot background image link for ' + key);
+      field.setAttribute('aria-label', 'Headshot background image link for ' + slotLabel(key));
       field.autocomplete = 'off';
       field.addEventListener('input', () => {
         const url = field.value.trim();
@@ -181,8 +204,17 @@
       // Avoid loading a remote image on every keystroke.
       field.addEventListener('change', () => setPreview(frame, field.value.trim(), key));
 
-      card.append(heading, frame, field);
-      fragment.appendChild(card);
+      if (!key.startsWith('back-')) card.appendChild(heading);
+      card.append(frame, field);
+      grid.appendChild(card);
+    }
+    const backs = section('back', 'Background Back', false);
+    for (let i = 1; i <= 10; i++) addCard(backs, 'back-' + i);
+    for (let decade = Math.floor(FIRST_YEAR / 10) * 10; decade <= LAST_YEAR; decade += 10) {
+      const grid = section(String(decade), decade + 's', decade >= 1960);
+      for (let year = Math.max(decade, FIRST_YEAR); year <= Math.min(decade + 9, LAST_YEAR); year++) {
+        addCard(grid, String(year));
+      }
     }
     wrap.replaceChildren(fragment);
   }
@@ -277,5 +309,5 @@
     render();
   });
 
-  render(); // All 130 slots are independent of uploaded league history.
+  render(); // All 140 slots are independent of uploaded league history.
 })();
