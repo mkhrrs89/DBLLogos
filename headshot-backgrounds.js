@@ -25,7 +25,7 @@
   }
 
   function slotLabel(key) {
-    return key.startsWith('back-') ? 'Background Back slot ' + key.slice(5) : key;
+    return key.startsWith('back-') ? 'Background Bank slot ' + key.slice(5) : key;
   }
 
   function normalizeLinks(value) {
@@ -208,7 +208,7 @@
       card.append(frame, field);
       grid.appendChild(card);
     }
-    const backs = section('back', 'Background Back', false);
+    const backs = section('back', 'Background Bank', false);
     for (let i = 1; i <= 10; i++) addCard(backs, 'back-' + i);
     for (let decade = Math.floor(FIRST_YEAR / 10) * 10; decade <= LAST_YEAR; decade += 10) {
       const grid = section(String(decade), decade + 's', decade >= 1960);
