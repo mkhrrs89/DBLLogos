@@ -12,7 +12,21 @@
         throw Error('Invalid or duplicate binder card ID.');
       seen.add(id);return id;
     });
-    return {version:1,slots};
+    const names=Array.from({length:slots.length/PAGE},(_,i)=>{
+      const name=raw.names?.[i];
+      if(name==null)return '';
+      if(typeof name!=='string'||name.length>100)throw Error('Invalid binder page name.');
+      return name.trim();
+    });
+    return {version:1,slots,names};
+  }
+  function swap(layout,from,to,id){
+    const next=validateLayout(layout);
+    if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||
+       from>=next.slots.length||to>=next.slots.length||!id||next.slots[from]!==id)
+      throw Error('Binder pocket changed.');
+    [next.slots[from],next.slots[to]]=[next.slots[to],next.slots[from]];
+    return next;
   }
   function place(layout,id){
     const next=validateLayout(layout);
@@ -37,6 +51,7 @@
     const next=validateLayout(local), source=validateLayout(incoming);
     const before=JSON.stringify(next);
     while(next.slots.length<source.slots.length)next.slots.push(null);
+    source.names.forEach((name,i)=>{if(!next.names[i])next.names[i]=name;});
     const seen=new Set(next.slots.filter(Boolean)), deferred=[];
     let added=0;
     source.slots.forEach((id,index)=>{
@@ -78,15 +93,24 @@
       const el=make('button',cls,text);el.type='button';return el;
     };
     const heading=make('header','dbl-display-binder-heading');
-    heading.append(make('h3','','Binder'),make('p','','Press and hold a collected card to add it. Each sheet holds nine cards.'));
+    heading.append(make('h3','','Binder'),make('p','','Press and hold a collected card to add it. Hold and drag binder cards to move or swap them. Hold and release in place to remove.'));
     const toolbar=make('div','dbl-display-binder-toolbar');
     const prev=btn('‹ Previous'),next=btn('Next ›'),addPage=btn('+ Page');
     const pageLabel=make('strong','dbl-display-binder-page');pageLabel.setAttribute('aria-live','polite');
     toolbar.append(prev,pageLabel,next,addPage);
+    const nameInput=make('input','dbl-display-binder-name');
+    nameInput.type='text';nameInput.maxLength=100;nameInput.placeholder='Name this page…';
+    nameInput.setAttribute('aria-label','Binder page name');
+    const saveName=()=>{
+      try{const layout=read();layout.names=validateLayout(layout).names;layout.names[page]=nameInput.value.trim();write(layout);}
+      catch(error){status.textContent='Could not save page name: '+error.message;}
+    };
+    nameInput.addEventListener('input',saveName);
+    nameInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();nameInput.blur();}});
     const sheet=make('div','dbl-display-binder-sheet');
     sheet.setAttribute('aria-label','Nine-pocket binder sheet');
     const status=make('p','dbl-display-binder-status');status.setAttribute('role','status');
-    view.append(heading,toolbar,sheet,status);
+    view.append(heading,toolbar,nameInput,sheet,status);
     const dialog=make('dialog','dbl-display-binder-dialog');
     dialog.setAttribute('aria-labelledby','dblDisplayBinderDialogTitle');
     const title=make('h3','','Binder');title.id='dblDisplayBinderDialogTitle';
@@ -103,13 +127,14 @@
       const total=layout.slots.length/PAGE;
       page=Math.max(0,Math.min(total-1,page));
       pageLabel.textContent='Page '+(page+1)+' of '+total;
+      nameInput.value=layout.names?.[page]||'';
       prev.disabled=page===0;next.disabled=page===total-1;addPage.disabled=layout.slots.length>=MAX;
       const cards=new Map(api.items.filter(c=>c.count>0&&c.type!=='background-test').map(c=>[c.id,c]));
       const frag=document.createDocumentFragment();
       for(let i=0;i<PAGE;i++){
         const index=page*PAGE+i,id=layout.slots[index],card=cards.get(id);
         const pocket=make('div','dbl-display-binder-pocket');
-        pocket.dataset.pocket=String(i+1);
+        pocket.dataset.pocket=String(i+1);pocket.dataset.index=String(index);
         if(card){
           pocket.appendChild(cardElement(card));
         }else if(id&&api.status.ready){
@@ -186,6 +211,60 @@
       if(origin?.isConnected&&!origin.closest('[hidden]'))origin.focus?.({preventScroll:true});
       origin=null;
     });
+    let drag=null, hold=null, suppressBinderUntil=0;
+    const targetPocket=(x,y)=>document.elementFromPoint(x,y)?.closest('.dbl-display-binder-pocket');
+    function clearDrag(){
+      if(hold){clearTimeout(hold.timer);hold=null;}
+      if(drag){drag.ghost.remove();drag.source.classList.remove('is-drag-source');drag=null;}
+      sheet.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));
+    }
+    sheet.addEventListener('pointerdown',event=>{
+      if(event.button!==0||event.isPrimary===false||event.target.closest('button,input,a,select,textarea'))return;
+      const element=event.target.closest('.dbl-cards-card'),source=element?.closest('.dbl-display-binder-pocket');
+      if(!source)return;
+      clearDrag();
+      const from=Number(source.dataset.index),id=read().slots[from];
+      if(!id)return;
+      const x=event.clientX,y=event.clientY,pointer=event.pointerId;
+      hold={x,y,pointer,timer:setTimeout(()=>{
+        if(!hold||!source.isConnected)return;
+        const rect=element.getBoundingClientRect(),ghost=element.cloneNode(true);
+        ghost.classList.add('dbl-binder-drag-ghost');
+        ghost.style.width=rect.width+'px';ghost.style.height=rect.height+'px';
+        ghost.style.left=x+'px';ghost.style.top=y+'px';
+        ghost.setAttribute('aria-hidden','true');document.body.append(ghost);
+        source.classList.add('is-drag-source');
+        drag={from,id,source,element,ghost,pointer,x,y,moved:false};
+        hold=null;suppressBinderUntil=Date.now()+1000;
+        try{sheet.setPointerCapture(pointer);}catch{}
+      },550)};
+    });
+    window.addEventListener('pointermove',event=>{
+      if(hold&&event.pointerId===hold.pointer&&Math.hypot(event.clientX-hold.x,event.clientY-hold.y)>10)clearDrag();
+      if(!drag||event.pointerId!==drag.pointer)return;
+      drag.moved ||= Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>10;
+      drag.ghost.style.left=event.clientX+'px';drag.ghost.style.top=event.clientY+'px';
+      const target=targetPocket(event.clientX,event.clientY);
+      sheet.querySelectorAll('.is-drop-target').forEach(el=>el.classList.remove('is-drop-target'));
+      if(target&&sheet.contains(target))target.classList.add('is-drop-target');
+    });
+    window.addEventListener('pointerup',event=>{
+      if(!drag){if(hold?.pointer===event.pointerId)clearDrag();return;}
+      if(event.pointerId!==drag.pointer)return;
+      const {from,id,element,moved}=drag,target=targetPocket(event.clientX,event.clientY);
+      clearDrag();suppressBinderUntil=Date.now()+1000;
+      try{
+        if(target&&sheet.contains(target)&&Number(target.dataset.index)!==from){
+          write(swap(read(),from,Number(target.dataset.index),id));show();
+        }else if(!moved&&target&&sheet.contains(target)){
+          openMenu(api.items.find(c=>c.id===id)||{id,name:'Card'},element,true);
+        }
+      }catch(error){status.textContent='Could not move card: '+error.message;}
+    });
+    window.addEventListener('pointercancel',clearDrag);
+    window.addEventListener('blur',clearDrag);
+    sheet.addEventListener('contextmenu',event=>{if(event.target.closest('.dbl-cards-card'))event.preventDefault();});
+    sheet.addEventListener('click',event=>{if(Date.now()<suppressBinderUntil){event.preventDefault();event.stopImmediatePropagation();}},true);
     function attach(element,card){
       let timer=null,start=null,suppressUntil=0;
       const eligible=()=>!element.classList.contains('is-sealed')&&
@@ -200,7 +279,7 @@
       const control=event=>event.target.closest?.('button,input,select,textarea,a,[contenteditable="true"]');
       element.addEventListener('pointerdown',event=>{
         stop();
-        if(event.button!==0||event.isPrimary===false||control(event)||!eligible())return;
+        if(sheet.contains(element)||event.button!==0||event.isPrimary===false||control(event)||!eligible())return;
         start={x:event.clientX,y:event.clientY,id:event.pointerId};
         timer=setTimeout(menu,550);
       });
@@ -211,7 +290,7 @@
         element.addEventListener(type,stop);
       element.addEventListener('contextmenu',event=>{
         if(control(event)||!eligible())return;
-        event.preventDefault();event.stopPropagation();menu();
+        event.preventDefault();event.stopPropagation();if(!sheet.contains(element))menu();
       });
       element.addEventListener('click',event=>{
         if(Date.now()<suppressUntil){event.preventDefault();event.stopImmediatePropagation();}
@@ -227,5 +306,5 @@
     window.addEventListener('dbl:saved-links-imported',event=>{if(event.detail?.extras?.includes('displayBinder'))show();});
     return {show,attach,close:()=>{if(dialog.open)dialog.close();},sheet};
   }
-  window.DBLDisplayBinder=Object.freeze({init,validateLayout,place,mergeLayouts,exportSnapshot:read,previewMerge,mergeBackup});
+  window.DBLDisplayBinder=Object.freeze({init,validateLayout,place,swap,mergeLayouts,exportSnapshot:read,previewMerge,mergeBackup});
 })();
