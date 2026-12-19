@@ -137,7 +137,13 @@
 }
 
 @media (max-width: 680px) and (orientation: portrait) {
-  #headshotBackgroundsWrap {
+   #headshotBackgroundsWrap .headshot-backgrounds-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.headshot-background-sections { display: grid; gap: 12px; min-width: 0; }
+.headshot-background-section { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.headshot-background-section > summary { padding: 10px 12px; font-weight: 700; cursor: pointer; }
+.headshot-background-section > .headshot-backgrounds-grid { padding: 4px 8px 10px; }
+.headshot-background-card .banner-url-input { box-sizing: border-box; }
