@@ -253,7 +253,7 @@
     const issueYear = yr(card.era) ?? (card.series === 1 ? 1968 : asOfYear);
     const elapsed = Math.max(0, (yr(asOfYear) ?? issueYear) - issueYear);
     // Gentle period-era aging, never modern collectible speculation.
-    const vintage = 1 + Math.min(.35, Math.log1p(elapsed) * .08);
+    const vintage = 1 + Math.min(.35, Math.log1p(elapsed) * .08) * (card.series === 0 && card.type !== 'team-season' ? .25 : 1);
     if (card.type === 'team-season' || (card.type === 'topps-uniform' || card.type === 'topps-1969-uniform')) {
       const team = seasonTeam || card;
       const won = num(team.won), lost = num(team.lost);
