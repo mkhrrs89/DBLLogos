@@ -318,7 +318,8 @@
       ? (rookieRank <= 3 ? 2.15 : 1.9) : 1;
     // Start ordinary cards at a few cents, then reflect rookie prominence,
     // achievements and scarcity without changing any pack probabilities.
-    const base = Math.round(clamp(.04 * star * multiple * vintage *
+    const heritagePriceScale = card.series === 0 ? .40 : 1;
+    const base = Math.round(clamp(.04 * heritagePriceScale * star * multiple * vintage *
       rookiePremium * draftHype * rookieStanding, .01, 250) * 100) / 100;
     // A signed physical copy keeps its exact original card rarity. The
     // autograph premium applies to Black Label, Mythicals, and Underground
