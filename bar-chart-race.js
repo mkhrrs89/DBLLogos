@@ -118,7 +118,7 @@
     const seasons=(Array.isArray(raw.seasons)?raw.seasons:[])
       .filter(s=>yr(s?.season)!==null)
       .map(s=>({
-        year:yr(s.season),won:number(s.won),lost:number(s.lost),
+        year:yr(s.season),won:number(s.won),lost:number(s.lost),tied:number(s.tied),
         playoffWins:numeric(s.playoffWins) ?? numeric(s.playoffWon) ??
           playoffRows.get(yr(s.season)) ?? 0,
         rounds:numeric(s.playoffRoundsWon) ?? numeric(s.roundsWon),
@@ -404,7 +404,7 @@
     }else if(kind==='wins'){
       add('wins:regular','Regular-season wins');
       add('wins:playoffs','Playoff wins');
-    }else{add('titles:championships','League championships');}
+    }else{add('titles:championships','League championships');add('titles:drought','Title drought');}
     if([...controls.metric.options].some(opt=>opt.value===previous))
       controls.metric.value=previous;
     else if(kind==='stats')controls.metric.value='reg:pts';
@@ -460,6 +460,18 @@
     }
     return result;
   }
+  function droughtSeries(seasons,start,end){
+    const result=new Float64Array(end-start+1);
+    const seasonMap=new Map(seasons.map(s=>[s.year,s]));
+    let drought=0;
+    for(let y=Math.min(start,seasons[0]?.year??start);y<=end;y++){
+      const s=seasonMap.get(y);
+      if(s?.champ)drought=0;
+      else if(s&&s.won+s.lost+(s.tied||0)>0)drought++;
+      if(y>=start)result[y-start]=drought;
+    }
+    return result;
+  }
   function prepareMetric() {
     if(!dataset)return;
     const metric=controls.metric.value,category=controls.category.value;
@@ -482,6 +494,10 @@
       }
     }else{
       for(const team of dataset.teams.values()){
+        if(metric==='titles:drought'){
+          items.push({id:team.id,name:'',image:'',team,values:droughtSeries(team.seasons,firstYear,lastYear)});
+          continue;
+        }
         const arr=new Float64Array(lastYear-firstYear+1);
         let total=0;
         const seasonMap=new Map(team.seasons.map(s=>[s.year,s]));
@@ -522,6 +538,7 @@
     if(metric==='money:careerEarnings')return 'nominal dollars';
     if(metric.startsWith('award:'))return 'awards';
     if(metric==='titles:championships')return 'titles';
+    if(metric==='titles:drought')return 'seasons';
     if(metric.startsWith('wins:'))return 'wins';
     const stat=ALL_STATS.find(s=>s.key===metric.split(':')[1]);
     return stat?.unit||'';
@@ -689,17 +706,18 @@
     const label=controls.metric.selectedOptions[0]?.textContent||'';
     // The descriptor is static for a chosen metric; avoid rebuilding its DOM
     // on every animation frame.
-    const description=label+' counted from '+firstYear;
+    const suffix=controls.metric.value==='titles:drought'?' · seasons since last title (or formation)':' counted from '+firstYear;
+    const description=label+suffix;
     if(controls.cumulative.dataset.description!==description){
       controls.cumulative.dataset.description=description;
       controls.cumulative.replaceChildren();
       const bold=document.createElement('strong');bold.textContent=label;
-      controls.cumulative.append(bold,document.createTextNode(' counted from '+firstYear));
+      controls.cumulative.append(bold,document.createTextNode(suffix));
     }
     const movingTo=Math.min(lastYear,atYear+1);
     controls.caption.textContent=(currentYear>atYear+.005 && movingTo>atYear?
-      'Cumulative totals progressing toward '+movingTo :
-      'Totals through the end of '+atYear)+
+      (controls.metric.value==='titles:drought'?'Title droughts progressing toward ':'Cumulative totals progressing toward ')+movingTo :
+      (controls.metric.value==='titles:drought'?'Title droughts through ':'Totals through the end of ')+atYear)+
       (pinnedId?' · Pinned entrant remains visible with their overall rank':'');
   }
   function yearsChanged(changed) {
