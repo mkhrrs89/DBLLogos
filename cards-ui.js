@@ -1431,7 +1431,7 @@
       front.appendChild(aura);
       // Eclipse and Aurora omit the upper-right decorative symbol.
       // Preserve the peak OVR badge and all other card designs.
-      if (card.rarity !== 'mythic-aurora' && card.rarity !== 'mythic-eclipse') {
+      if (card.rarity !== 'mythic-aurora' && card.rarity !== 'mythic-eclipse' && card.rarity !== 'mythic-aether') {
         const symbol = make('span', 'dbl-cards-mythical-symbol', '✦');
         symbol.setAttribute('aria-hidden', 'true');
         front.appendChild(symbol);
