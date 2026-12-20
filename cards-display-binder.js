@@ -28,11 +28,21 @@
     [next.slots[from],next.slots[to]]=[next.slots[to],next.slots[from]];
     return next;
   }
-  function place(layout,id){
+  function place(layout,id,targetPage=null){
     const next=validateLayout(layout);
     const existing=next.slots.indexOf(id);
     if(existing>=0)return {layout:next,index:existing,added:false};
-    let index=next.slots.indexOf(null);
+    let index;
+    if(targetPage!==null){
+      const total=next.slots.length/PAGE;
+      if(!Number.isInteger(targetPage)||targetPage<0||targetPage>total)throw Error('Choose a valid binder page.');
+      if(targetPage===total){
+        if(next.slots.length>=MAX)throw Error('The binder is full.');
+        next.slots.push(...Array(PAGE).fill(null));
+      }
+      index=next.slots.indexOf(null,targetPage*PAGE);
+      if(index<0||index>=(targetPage+1)*PAGE)throw Error('That page is full. Choose another page.');
+    }else index=next.slots.indexOf(null);
     if(index<0){
       if(next.slots.length>=MAX)throw Error('The binder is full.');
       index=next.slots.length;next.slots.push(...Array(PAGE).fill(null));
@@ -117,7 +127,27 @@
     const description=make('p','dbl-display-binder-message');
     const actions=make('div','dbl-display-binder-dialog-actions');
     const confirm=btn('Add to Binder'),go=btn('View Binder'),cancel=btn('Cancel');
-    actions.append(confirm,go,cancel);dialog.append(title,description,actions);
+    const picker=make('label','dbl-display-binder-page-picker');
+    picker.textContent='Choose binder page';
+    const pageSelect=make('select','dbl-display-binder-name');
+    pageSelect.style.marginTop='6px';
+    picker.append(pageSelect);
+    function fillPages(layout){
+      const total=layout.slots.length/PAGE;
+      pageSelect.replaceChildren();
+      for(let i=0;i<total;i++){
+        const free=layout.slots.slice(i*PAGE,(i+1)*PAGE).filter(id=>id===null).length;
+        const option=make('option','', 'Page '+(i+1)+(layout.names?.[i]?' — '+layout.names[i]:'')+' ('+(free?free+' free':'Full')+')');
+        option.value=String(i);option.disabled=!free;pageSelect.append(option);
+      }
+      if(layout.slots.length<MAX){
+        const option=make('option','','+ New page');option.value=String(total);pageSelect.append(option);
+      }
+      const available=Array.from(pageSelect.options).filter(o=>!o.disabled);
+      pageSelect.value=available.find(o=>o.value===String(page))?.value??available[0]?.value??'';
+      confirm.disabled=!available.length;
+    }
+    actions.append(confirm,go,cancel);dialog.append(title,description,picker,actions);
     document.body.append(dialog);
     const owned=id=>api.status.ready&&api.items.some(c=>c.id===id&&c.count>0&&c.type!=='background-test');
     const show=()=>{
@@ -165,8 +195,9 @@
       if(dialog.open)return;
       if(!remove&&!owned(card.id))return;
       origin=element;
-      let index=-1;
-      try{index=read().slots.indexOf(card.id);}
+      let index=-1,layout;
+      picker.hidden=true;confirm.disabled=false;
+      try{layout=read();index=layout.slots.indexOf(card.id);}
       catch(error){
         pending=null;title.textContent='Binder unavailable';description.textContent=error.message;
         confirm.hidden=true;go.hidden=true;cancel.textContent='Close';dialog.showModal();return;
@@ -179,7 +210,8 @@
       cancel.textContent='Cancel';
       description.textContent=remove?'Remove this card from its pocket? Your collection will not change.':
         index>=0?'This card is already in your binder on page '+(Math.floor(index/PAGE)+1)+'.':
-        'Add this card to the first available pocket? It will remain in My Collection.';
+        'Choose a page to add this card to. It will remain in My Collection.';
+      if(!remove&&index<0){picker.hidden=false;fillPages(layout);}
       dialog.showModal();cancel.focus({preventScroll:true});
     }
     confirm.addEventListener('click',()=>{
@@ -192,12 +224,13 @@
           page=Math.floor(Math.max(0,index)/PAGE);dialog.close();show();return;
         }
         if(!owned(card.id))throw Error('You no longer own this card.');
-        const result=place(layout,card.id);
+        if(pageSelect.value==='')throw Error('Choose a binder page.');
+        const result=place(layout,card.id,Number(pageSelect.value));
         if(result.added)write(result.layout);
         page=Math.floor(result.index/PAGE);
         pending.index=result.index;
         description.textContent='Placed on page '+(page+1)+', pocket '+(result.index%PAGE+1)+'.';
-        confirm.hidden=true;go.hidden=false;cancel.textContent='Done';
+        picker.hidden=true;confirm.hidden=true;go.hidden=false;cancel.textContent='Done';
       }catch(error){description.textContent='Could not update binder: '+error.message;}
     });
     go.addEventListener('click',()=>{
