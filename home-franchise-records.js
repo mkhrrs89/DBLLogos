@@ -43,6 +43,7 @@
         let stats=seasons.get(y);if(!stats)seasons.set(y,stats=empty());
         add(stats,row);
       }
+      const pid=n(player.pid);
       const name=player.name||[player.firstName,player.lastName].filter(Boolean).join(' ')||'Unknown player';
       for(const [tid,seasons] of groups){
         const prior=empty(),now=seasons.get(year);
@@ -53,7 +54,7 @@
           for(const [key] of metrics)if(stats[key]>0)put(historical,tid+'|season|'+key,{value:stats[key],name,year:y});
         }
         for(const [key] of metrics){
-          if(prior[key]>0)put(historical,tid+'|career|'+key,{value:prior[key],name,year:null});
+          if(prior[key]>0)put(historical,tid+'|career|'+key,{value:prior[key],name,pid,year:null});
           if(!now||!(now[key]>0))continue;
           const rate=now.gp>0?now[key]/now.gp:0;
           const reliable=open&&now.gp>=Math.min(10,Math.ceil(schedule/4));
@@ -65,13 +66,13 @@
             const recordKey=tid+'|'+scope+'|'+key;
             let list=candidates.get(recordKey);
             if(!list)candidates.set(recordKey,list=[]);
-            list.push({value,name,year,projected:extra===null?null:value+extra,open});
+            list.push({value,name,pid,year,projected:extra===null?null:value+extra,open});
           }
         }
       }
     }
     function finish(){
-      const out={broken:[],tied:[],pace:[],close:[],miss:[]};
+      const out={broken:[],extended:[],tied:[],pace:[],close:[],miss:[]};
       for(const [key,raw] of candidates){
         const old=historical.get(key);
         if(!old||old.value<=0)continue;
@@ -84,7 +85,9 @@
         for(const p of list){
           if(p.value>old.value&&p.value<best)continue;
           const ratio=p.value/old.value;
-          let kind=p.value>old.value?'broken':p.value===old.value?'tied':
+          const incumbent=scope==='career'&&p.pid!==null&&p.pid===old.pid;
+          if(incumbent&&p.value<=old.value)continue;
+          let kind=p.value>old.value?(incumbent?'extended':'broken'):p.value===old.value?'tied':
             p.open&&p.projected!==null&&p.projected>old.value?'pace':
             ratio>=.95?(p.open?'close':'miss'):null;
           if(!kind)continue;
@@ -103,7 +106,7 @@
     const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
     panel.hidden=false;body.replaceChildren();
     body.append(el('p','home-franchise-intro',year+' regular season · Franchise history before '+year+' · Near misses are within 5% of the old mark.'));
-    for(const [key,title] of [['broken','Records broken'],['tied','Records tied'],['pace','On pace to break'],['close','Within reach'],['miss','Near misses']]){
+    for(const [key,title] of [['broken','Records broken'],['extended','Records extended'],['tied','Records tied'],['pace','On pace to break'],['close','Within reach'],['miss','Near misses']]){
       const rows=result[key];if(!rows.length)continue;
       const group=el('details','home-franchise-group');group.open=key==='broken'||key==='pace';
       group.append(el('summary','',title+' ('+rows.length+')'));
@@ -111,7 +114,7 @@
       for(const row of rows){
         const item=el('li','home-franchise-row');
         item.append(el('strong','',row.team+' · '+row.label),el('span','', (row.name?row.name+' — ':'')+fmt(row.value)+' / '+fmt(row.old.value)+(row.old.name?' · '+row.old.name:'')+(row.old.year?' ('+row.old.year+')':'')));
-        const detail=key==='broken'?fmt(row.value-row.old.value)+' above previous record':key==='tied'?'Record matched':key==='pace'?'Projected '+fmt(row.projected)+' · '+fmt(row.gap)+' to break':fmt(row.gap)+' short of breaking the record';
+        const detail=key==='extended'?fmt(row.value-row.old.value)+' added to own record':key==='broken'?fmt(row.value-row.old.value)+' above previous record':key==='tied'?'Record matched':key==='pace'?'Projected '+fmt(row.projected)+' · '+fmt(row.gap)+' to break':fmt(row.gap)+' short of breaking the record';
         item.append(el('small','home-franchise-'+key,detail));list.append(item);
       }
       group.append(list);body.append(group);
