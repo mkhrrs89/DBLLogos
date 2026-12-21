@@ -469,6 +469,9 @@
         PACK_WINDOW_HOURS + '-hour window begins with the first opened pack.';
     }
   }
+  function hasUnrevealedPulls() {
+    return packCards.some(card => card.classList.contains('is-sealed'));
+  }
   function showStatus() {
     const s = api.status;
     const show69=s.topps69Available===true;
@@ -510,7 +513,7 @@
         ? s.backgroundTestPoolSize > 0 : s.poolSize > 0;
     const quota = packQuota();
     showPackQuota(quota);
-    openBtn.disabled = busy || clearing || transferBusy || deletingSelected ||
+    openBtn.disabled = hasUnrevealedPulls() || busy || clearing || transferBusy || deletingSelected ||
       s.merging || s.deletingCards || s.trading ||
       !s.ready || !canOpenSelected || s.loading || !quota.available;
     openBtn.textContent = busy ? 'Opening pack…' :
@@ -2383,7 +2386,10 @@
         // Repeated flips cannot replay the NEW burst or hide the value.
         pullValue.hidden = false;
         pullValue.classList.add('is-revealed');
-        if (packCards.every(c => !c.classList.contains('is-sealed'))) revealBtn.disabled = true;
+        if (!hasUnrevealedPulls()) {
+          revealBtn.disabled = true;
+          showStatus();
+        }
       });
       element.classList.add('dbl-cards-appearing');
       element.style.setProperty('--pack-position', index);
@@ -2399,6 +2405,7 @@
     showStatus();
   }
   function openPack() {
+    if (hasUnrevealedPulls()) { showStatus(); return; }
     if (busy || clearing || transferBusy || deletingSelected ||
         api.status.merging || api.status.deletingCards ||
         !api.status.ready || api.status.loading) return;
