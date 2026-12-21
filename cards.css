@@ -216,7 +216,7 @@
   transform: translateY(-2px);
   box-shadow: 0 7px 23px rgba(222,147,76,.33);
 }
-.dbl-cards-open-button:disabled { opacity: .48; cursor: not-allowed; }
+.dbl-cards-open-button:disabled { opacity: .48; cursor: not-allowed; filter: grayscale(1); }
 .dbl-cards-pack-actions {
   display: flex;
   gap: 10px;
