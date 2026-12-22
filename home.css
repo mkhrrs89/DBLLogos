@@ -459,3 +459,5 @@ html[data-theme="dark-newspaper"] .home-highlights-name {
   }
   #homeFranchiseRecords .home-franchise-row {min-width:0;}
 }
+
+.home-highlights-container[hidden], .home-bracket-container[hidden] { display: none !important; }
