@@ -92,7 +92,7 @@
             ratio>=.95?(p.open?'close':'miss'):null;
           if(!kind)continue;
           if((kind==='pace'||kind==='close'||kind==='miss')&&best>old.value)continue;
-          out[kind].push({...p,old,team:team.name,label,ratio,gap:Math.max(0,old.value+1-p.value)});
+          out[kind].push({...p,old,team:team.name,scope,label,ratio,gap:Math.max(0,old.value+1-p.value)});
         }
       }
       for(const list of Object.values(out))list.sort((a,b)=>b.ratio-a.ratio||a.team.localeCompare(b.team)||a.label.localeCompare(b.label));
@@ -106,8 +106,16 @@
     const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
     panel.hidden=false;body.replaceChildren();
     body.append(el('p','home-franchise-intro',year+' regular season · Franchise history before '+year+' · Near misses are within 5% of the old mark.'));
+    const columns=el('div','home-franchise-columns');
+    body.append(columns);
+    for(const career of [true,false]){
+      const column=el('section','home-franchise-column');
+      column.append(el('h4','home-franchise-column-title',career?'Career franchise records':'Single-season franchise records'));
+      columns.append(column);
+      let hasRows=false;
     for(const [key,title] of [['broken','Records broken'],['extended','Records extended'],['tied','Records tied'],['pace','On pace to break'],['close','Within reach'],['miss','Near misses']]){
-      const rows=result[key];if(!rows.length)continue;
+      const rows=result[key].filter(row=>(row.scope==='career')===career);if(!rows.length)continue;
+      hasRows=true;
       const group=el('details','home-franchise-group');group.open=key==='broken'||key==='pace';
       group.append(el('summary','',title+' ('+rows.length+')'));
       const list=el('ul','home-franchise-list');
@@ -117,9 +125,10 @@
         const detail=key==='extended'?fmt(row.value-row.old.value)+' added to own record':key==='broken'?fmt(row.value-row.old.value)+' above previous record':key==='tied'?'Record matched':key==='pace'?'Projected '+fmt(row.projected)+' · '+fmt(row.gap)+' to break':fmt(row.gap)+' short of breaking the record';
         item.append(el('small','home-franchise-'+key,detail));list.append(item);
       }
-      group.append(list);body.append(group);
+      group.append(list);column.append(group);
     }
-    if(!Object.values(result).some(rows=>rows.length))body.append(el('p','home-highlights-empty','No franchise records broken or close to being broken in this league file.'));
+      if(!hasRows)column.append(el('p','home-highlights-empty','No records broken or close to being broken.'));
+    }
   }
   window.DBLHomeFranchiseRecords=Object.freeze({create,render});
 })();
