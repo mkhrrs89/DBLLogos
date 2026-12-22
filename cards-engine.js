@@ -272,7 +272,7 @@
   // Derived from the uploaded file, never stored in the collection.
   let marketProfiles = new Map();
   let archive1968 = null, currentPortraits = new Map();
-  let archive1969 = null, topps69Pool = [], topps69ById = new Map();
+  let archive1969 = null, topps69Pool = [], topps69ById = new Map(), rookieRanks69 = new Map();
   // Browsing a saved issue does not require rescanning the league. Keep its
   // visibility separate from the verified, live pack/market catalog.
   let observedLeagueSeason = null;
@@ -2129,7 +2129,7 @@
         if (str(team.abbrev) && (seenLogo || baseLogo))
           availableLogos.set(str(team.abbrev), seenLogo || baseLogo);
         teams.set(tid, {history, baseLogo, abbrev: str(team.abbrev) || 'DBL',
-          region: str(team.region), name: str(team.name),colors:Array.isArray(team.colors)?team.colors:[]});
+          region: str(team.region), name: str(team.name), pop:number(team.pop),colors:Array.isArray(team.colors)?team.colors:[]});
       });
       if (!current()) return;
       // Each historical team.seasons row is one collectible team/year pair.
@@ -2202,7 +2202,12 @@
         const data = playerInfo(player, season, teams);
         if (topps || data || card69) {
           const valueProfile = market?.profile(player, season);
-          if (valueProfile) nextMarketProfiles.set(valueProfile.pid, valueProfile);
+          if (valueProfile) {
+            const team=teams.get(integer(player.tid));
+            const pop=number(team?.history.find(row=>integer(row.season)===season)?.pop) ?? team?.pop;
+            valueProfile.marketPopulation=pop>0?(pop<1000?pop*1000000:pop):null;
+            nextMarketProfiles.set(valueProfile.pid, valueProfile);
+          }
         }
         if (!data || seen.has(data.pid)) return;
         seen.add(data.pid);
@@ -2315,6 +2320,7 @@
         });
       }
       topps69Pool=season>=1969?(archive1969?.cards||[]):[];topps69ById=new Map(topps69Pool.map(c=>[c.id,c]));
+      rookieRanks69=new Map(topps69Pool.filter(c=>c.rookie&&c.type==='topps-1969-player'&&Number.isFinite(c.ovr)).sort((a,b)=>b.ovr-a.ovr||(b.ppg??0)-(a.ppg??0)||(a.draftPick??Infinity)-(b.draftPick??Infinity)||a.pid-b.pid).slice(0,10).map((c,i)=>[c.id,i+1]));
       currentPortraits = nextPortraits;
       if (archive1968?.locked) {
         const editions = archive1968.cards.map(card => ({...card,count:1,
@@ -2357,7 +2363,7 @@
       marketProfiles = new Map();
       teamSeasonPool = [];
       teamSeasonById = new Map();
-      topps69Pool=[];topps69ById=new Map();
+      topps69Pool=[];topps69ById=new Map();rookieRanks69=new Map();
       toppsPlayerPool = [];
       toppsUniformPool = [];
       toppsById = new Map();
@@ -2388,7 +2394,7 @@
     marketProfiles = new Map();
     teamSeasonPool = [];
     teamSeasonById = new Map();
-    topps69Pool=[];topps69ById=new Map();
+    topps69Pool=[];topps69ById=new Map();rookieRanks69=new Map();
     toppsPlayerPool = [];
     toppsUniformPool = [];
     toppsById = new Map();
@@ -2416,7 +2422,7 @@
     const liveTopps = card.type === 'topps-player'
       ? toppsById.get(baseCardId(card)) : null;
     const pricedCard = liveTopps
-      ? {...card, rookieRank: liveTopps.rookieRank} : card;
+      ? {...card, rookieRank: liveTopps.rookieRank} : card.type==='topps-1969-player' && activeSeason>=1969 ? {...card,rookieRank:rookieRanks69.get(baseCardId(card))??null} : card;
     return market.value(pricedCard, year, profile, team);
   }
   // MARKET — ten daily collector offers. The candidate catalog includes
