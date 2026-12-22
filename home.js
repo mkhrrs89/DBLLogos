@@ -731,6 +731,8 @@
     stageNode.textContent = file ? 'Loading season…' : 'No league file loaded';
     content.replaceChildren();
     highlights.replaceChildren();
+    highlights.parentElement.hidden = true;
+    content.parentElement.hidden = true;
     if(dashboard)dashboard.hidden=true;
     if(bestPlayers)bestPlayers.hidden=true;
     const franchisePanel=document.getElementById('homeFranchiseRecords');
@@ -760,13 +762,13 @@
       }
       let seriesRecord = null;
       if (phase===3) {
+        highlights.parentElement.hidden = false;
+        content.parentElement.hidden = false;
         await stream.forEachTopLevelArrayItem(file, 'playoffSeries', record => {
           if (asInteger(record?.season) === season) seriesRecord = record;
         });
         if (!isCurrent()) return;
         if (!seriesRecord) message('No playoff bracket has been saved for this season yet.');
-      } else {
-        highlights.replaceChildren(textElement('p','home-highlights-empty','Playoff season highlights will appear during the playoffs.'));
       }
 
       const participating = new Set();
