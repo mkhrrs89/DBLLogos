@@ -244,6 +244,7 @@
           <details class="tab-group">
             <summary class="tab-group-toggle" aria-label="League" title="League" data-short="League" data-tiny="Lg."><span class="nav-name">League</span></summary>
             <div class="tab-group-menu" data-tab-group="league">
+              <button id="leagueNotesTabBtn" data-panel-id="leagueNotesPanel" class="tab-btn" type="button" aria-selected="false">Notes</button>
               <button id="standingsTabBtn" data-panel-id="standingsPanel" class="tab-btn" type="button" aria-selected="false">Standings</button>
               <button id="teamsTabBtn" class="tab-btn" type="button" aria-selected="false">Teams</button>
               <button id="newsTabBtn" class="tab-btn" type="button" aria-selected="false">News</button>
@@ -272,21 +273,6 @@
               <span id="homeStage" class="home-stage-name">No league file loaded</span>
             </div>
           </header>
-          <section class="panel home-notes" aria-labelledby="homeNotesTitle">
-            <div class="home-notes-header">
-              <h3 id="homeNotesTitle">Notes</h3>
-              <p>Personal notes · saved separately from your league file</p>
-            </div>
-            <label for="homeNotesText" class="sr-only">Your league notes</label>
-            <textarea id="homeNotesText" placeholder="Write anything here — league stories, trades, plans, reminders…" rows="5" maxlength="120000"></textarea>
-            <div class="home-notes-actions">
-              <button id="homeNotesSave" class="action-btn" type="button">Save notes</button>
-              <button id="homeNotesExport" class="action-btn" type="button">Export notes</button>
-              <button id="homeNotesImport" class="action-btn" type="button">Import notes</button>
-              <input id="homeNotesImportFile" class="visually-hidden-file-input" type="file" accept=".json,.txt,application/json,text/plain" />
-            </div>
-            <p id="homeNotesStatus" class="home-notes-status" role="status" aria-live="polite"></p>
-          </section>
           <section id="homeMajorEvents" class="panel home-major-events"
             aria-label="Major events since the previous league file" hidden>
             <header class="home-major-events-head">
@@ -1542,6 +1528,22 @@
           <div id="familiesWrap" class="families-wrap" aria-live="polite">
             <p class="families-status">Load a league file to discover player families.</p>
           </div>
+        </section>
+
+        <section id="leagueNotesPanel" class="panel home-notes" hidden aria-labelledby="homeNotesTitle">
+          <div class="home-notes-header">
+            <h3 id="homeNotesTitle">Notes</h3>
+            <p>Personal notes · saved separately from your league file</p>
+          </div>
+          <label for="homeNotesText" class="sr-only">Your league notes</label>
+          <textarea id="homeNotesText" placeholder="Write anything here — league stories, trades, plans, reminders…" rows="5" maxlength="120000"></textarea>
+          <div class="home-notes-actions">
+            <button id="homeNotesSave" class="action-btn" type="button">Save notes</button>
+            <button id="homeNotesExport" class="action-btn" type="button">Export notes</button>
+            <button id="homeNotesImport" class="action-btn" type="button">Import notes</button>
+            <input id="homeNotesImportFile" class="visually-hidden-file-input" type="file" accept=".json,.txt,application/json,text/plain" />
+          </div>
+          <p id="homeNotesStatus" class="home-notes-status" role="status" aria-live="polite"></p>
         </section>
 
         <section id="standingsPanel" class="panel standings-panel" aria-label="League standings" hidden>
