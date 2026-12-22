@@ -50,6 +50,7 @@
     <link rel="stylesheet" href="./headshot-backgrounds.css?v=20261219-background-decades-v1" />
     <link rel="stylesheet" href="./all-time-leaders.css?v=20260926-summary-face-center" />
     <link rel="stylesheet" href="./team-leaders.css?v=20261216-team-tenure-v1" />
+    <link rel="stylesheet" href="./standings.css?v=20261221-v1" />
     <link rel="stylesheet" href="./teams.css?v=20261221-mobile-portraits-v1" />
     <link rel="stylesheet" href="./families.css?v=20261027-offscreen-family-layout" />
     <link rel="stylesheet" href="./ratings.css?v=20261012-ratings" />
@@ -243,6 +244,7 @@
           <details class="tab-group">
             <summary class="tab-group-toggle" aria-label="League" title="League" data-short="League" data-tiny="Lg."><span class="nav-name">League</span></summary>
             <div class="tab-group-menu" data-tab-group="league">
+              <button id="standingsTabBtn" data-panel-id="standingsPanel" class="tab-btn" type="button" aria-selected="false">Standings</button>
               <button id="teamsTabBtn" class="tab-btn" type="button" aria-selected="false">Teams</button>
               <button id="newsTabBtn" class="tab-btn" type="button" aria-selected="false">News</button>
               <button id="rivalsTabBtn" class="tab-btn" type="button" aria-selected="false">Rivals</button>
@@ -1542,6 +1544,18 @@
           </div>
         </section>
 
+        <section id="standingsPanel" class="panel standings-panel" aria-label="League standings" hidden>
+          <div class="standings-header">
+            <h2>Standings</h2>
+            <div class="standings-controls">
+              <select id="standingsYear" class="sort-select" aria-label="Season" disabled><option value="">Season</option></select>
+              <select id="standingsGroup" class="sort-select" aria-label="Standings grouping" disabled><option value="league">Entire league</option></select>
+            </div>
+          </div>
+          <p id="standingsStatus" class="standings-status" role="status" aria-live="polite">Load a league file to view standings.</p>
+          <div id="standingsWrap"></div>
+        </section>
+
         <section id="teamsPanel" class="panel teams-current-panel" hidden>
           <div class="teams-current-header">
             <h2>Teams</h2>
@@ -1773,6 +1787,7 @@
     <script src="./shootout-records.js?v=20261109-sortable-table"></script>
     <script src="./deferred-heavy-views.js?v=20260926-hof-stability"></script>
     <script src="./hall-of-fame-fallback.js?v=20260926-hof-stability"></script>
+    <script src="./standings.js?v=20261221-v1"></script>
     <script src="./teams.js?v=20261027-perf-no-redraw"></script>
     <script src="./families.js?v=20261027-perf-no-redraw"></script>
     <script src="./news.js?v=20261122-exact-file-cache-v1"></script>
