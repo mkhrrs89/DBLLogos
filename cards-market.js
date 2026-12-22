@@ -217,13 +217,17 @@
       if (!byYear.has(year)) byYear.set(year, []);
       byYear.get(year).push(s);
     }
-    let gp = 0, pts = 0, ws = 0, recentPoints = 0, recentGames = 0;
+    let gp = 0, pts = 0, ws = 0, recentPoints = 0, recentGames = 0, currentGames = 0, currentProduction = 0;
     for (const [year, rows] of byYear) {
       // A ZenGM "TOT" line may repeat all team stats in a traded season.
       const teamRows = rows.filter(r => (yr(r.tid) ?? -1) >= 0);
       for (const s of teamRows.length ? teamRows : rows) {
         const games = Math.max(0, num(s.gp) ?? 0);
         const points = Math.max(0, num(s.pts) ?? 0);
+        if (year === throughYear) {
+          currentGames += games;
+          currentProduction += points + .7 * (num(s.trb) ?? ((num(s.orb) ?? 0)+(num(s.drb) ?? 0))) + .8 * (num(s.ast) ?? 0);
+        }
         gp += games;
         pts += points;
         ws += num(s.ws) ?? ((num(s.ows) ?? 0) + (num(s.dws) ?? 0));
@@ -241,7 +245,8 @@
       else if (/(?:champion|title winner)/.test(name)) honors.champion++;
       else if (/(?:rookie of the year|rookie of year|\broy\b)/.test(name)) honors.roy++;
     }
-    return {pid, firstOvr, peakOvr, gp, ppg: gp ? pts / gp : 0,
+    const latest = ratings[ratings.length-1], previous = ratings.filter(r=>yr(r.season)<yr(latest?.season)).pop();
+    return {pid, firstOvr, peakOvr, currentOvr:num(latest?.ovr), potential:num(latest?.pot), progression:previous ? (num(latest?.ovr)??0)-(num(previous.ovr)??0) : 0, currentGames, currentProduction:currentGames?currentProduction/currentGames:0, gp, ppg: gp ? pts / gp : 0,
       ws, recentPpg: recentGames ? recentPoints / recentGames : 0, ...honors};
   }
 
@@ -280,8 +285,9 @@
     const ppg = player?.ppg ?? num(card.ppg) ?? 0;
     const ws = player?.ws ?? num(card.ws) ?? 0;
     const gp = player?.gp ?? num(card.gp) ?? 0;
+    const recentBonus = .22 * clamp((player?.currentProduction || 0)/20,0,2) * Math.min(1,(player?.currentGames||0)/20);
     const star =
-      .75 +
+      .75 + recentBonus +
       .95 * Math.pow(clamp((peak - 48) / 24, 0, 2.5), 1.65) +
       .60 * clamp(ppg / 20, 0, 2) +
       .60 * clamp(ws / 55, 0, 3) +
@@ -300,27 +306,30 @@
         (player.firstOvr ?? player.peakOvr)) / 25 : 0;
       const legacy = player ? (Math.max(0, player.ws) / 55 +
         player.mvp * .65 + player.allstar * .12 + player.allleague * .15) : 0;
-      rookiePremium = 1.25 + Math.min(2.4, breakout * .75 + legacy * .45) *
+      rookiePremium = 1.40 + Math.min(2.4, breakout * .75 + legacy * .45) *
         Math.min(1, elapsed / 3);
     }
     const draftPick = num(card.draftPick);
     const draftHype = card.rookie === true && elapsed === 0 &&
-      draftPick !== null && draftPick >= 1 && draftPick <= 5
-      ? 1 + (6 - draftPick) * .055 : 1;
+      draftPick !== null && draftPick >= 1 && draftPick <= 15
+      ? 1 + (16 - draftPick) * .018 : 1;
+    const prospect = card.rookie === true && elapsed === 0 ? 1 + .12 * clamp(((player?.potential ?? 50)-50)/20,0,1.5) + .12 * clamp((player?.progression ?? 0)/20,0,1.5) : 1;
+    const population = num(player?.marketPopulation);
+    const marketSize = population !== null && population > 0 ? 1 + clamp(Math.log(population/2000000)*.035,-.07,.07) : 1;
     // A strong 1968 rookie's contemporary Topps card is more desirable
     // than an ordinary base card. Only the top 10 by 1968 rookie OVR
     // receive this extra distinction (rank 1-3 get a slightly higher boost).
     // Rank comes from the actual 1968 class, not later career performance.
     const rookieRank = num(card.rookieRank);
-    const rookieStanding = card.type === 'topps-player' &&
+    const rookieStanding = (card.type === 'topps-player' || card.type === 'topps-1969-player') &&
       card.rookie === true && Number.isInteger(rookieRank) &&
       rookieRank >= 1 && rookieRank <= 10
-      ? (rookieRank <= 3 ? 2.15 : 1.9) : 1;
+      ? (card.type === 'topps-player' ? (rookieRank <= 3 ? 2.15 : 1.9) : (rookieRank <= 3 ? 1.20 : 1.10)) : 1;
     // Start ordinary cards at a few cents, then reflect rookie prominence,
     // achievements and scarcity without changing any pack probabilities.
     const heritagePriceScale = card.series === 0 ? .40 : 1;
     const base = Math.round(clamp(.04 * heritagePriceScale * star * multiple * vintage *
-      rookiePremium * draftHype * rookieStanding, .01, 250) * 100) / 100;
+      rookiePremium * draftHype * rookieStanding * prospect * marketSize, .01, 250) * 100) / 100;
     // A signed physical copy keeps its exact original card rarity. The
     // autograph premium applies to Black Label, Mythicals, and Underground
     // just as it already applies to other signable player cards.
