@@ -3851,6 +3851,17 @@
   align-items: center;
   overflow: hidden;
 }
+/* 1968 Topps player names share the uniform title's measured horizontal fit.
+   Keep the existing font size, baseline and photo placement at every width. */
+.dbl-cards-card .dbl-topps-player-front > .dbl-topps-player-name {
+  white-space: nowrap;
+  text-wrap: nowrap;
+  overflow-wrap: normal;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
 .dbl-topps-uniform-fit-name > .dbl-topps-uniform-name-glyphs {
   display: block;
   flex: 0 0 auto;
