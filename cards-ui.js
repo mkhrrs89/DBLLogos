@@ -748,7 +748,7 @@
     front.appendChild(portrait);
     if (card.rookie)
       front.appendChild(make('span', 'dbl-topps-rookie-rail', 'ROOKIE'));
-    front.appendChild(make('strong', 'dbl-topps-player-name', card.name));
+    front.appendChild(uniformName(card.name, 'dbl-topps-player-name'));
     front.appendChild(toppsIdentity(card));
     return front;
   }
