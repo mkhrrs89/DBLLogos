@@ -4,10 +4,18 @@
   const selector = '[data-logo-year-range]';
   const normalizeUrl = value => typeof value === 'string' ? value.trim() : '';
 
-  function rangeFor(entriesByYear, url) {
+  function logoUrlFor(entry, mode) {
+    const primary = normalizeUrl(entry?.primaryLogoURL);
+    const secondary = normalizeUrl(entry?.smallLogoURL);
+    if (mode === 'secondary') return secondary;
+    if (mode === 'primary') return primary;
+    return primary || secondary;
+  }
+
+  function rangeFor(entriesByYear, url, mode = 'primary-with-fallback') {
     if (!(entriesByYear instanceof Map) || !url) return '';
     const years = [...new Set([...entriesByYear]
-      .filter(([, entry]) => (normalizeUrl(entry?.primaryLogoURL) || normalizeUrl(entry?.smallLogoURL)) === url)
+      .filter(([, entry]) => logoUrlFor(entry, mode) === url)
       .map(([year]) => Number(year))
       .filter(Number.isInteger))].sort((a, b) => a - b);
     const ranges = [];
