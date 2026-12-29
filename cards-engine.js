@@ -271,7 +271,7 @@
   let undergroundBasePool = [], undergroundHeadlinerPool = [], undergroundNicknamePool = [], undergroundById = new Map();
   // Derived from the uploaded file, never stored in the collection.
   let marketProfiles = new Map();
-  let archive1968 = null, currentPortraits = new Map();
+  let archive1968 = null, currentPortraits = new Map(), currentPortraitAlternates = new Map();
   let archive1969 = null, topps69Pool = [], topps69ById = new Map(), rookieRanks69 = new Map();
   // Browsing a saved issue does not require rescanning the league. Keep its
   // visibility separate from the verified, live pack/market catalog.
@@ -2179,14 +2179,18 @@
       const facts1968 = new Map();
       const nextBackgroundPlayers = [], seenBackground = new Set();
       const nextMarketProfiles = new Map();
-      const nextPlayerNames = new Map(), nextPortraits = new Map();
+      const nextPlayerNames = new Map(), nextPortraits = new Map(), nextPortraitAlternates = new Map();
       await reader.forEachTopLevelArrayItem(file, 'players', player => {
         if (!current()) return;
         const playerPid = integer(player?.pid);
         if (playerPid !== null && playerPid >= 0 &&
             Number.isSafeInteger(playerPid))
           nextPlayerNames.set(playerPid, nameOf(player));
-        if (playerPid !== null && playerPid >= 0) nextPortraits.set(playerPid,photoUrl(player.imgURL) || photoUrl(player.imgURLSmall));
+        if (playerPid !== null && playerPid >= 0) {
+          const primary = photoUrl(player.imgURL), alternate = photoUrl(player.imgURLSmall);
+          nextPortraits.set(playerPid, primary || alternate);
+          if (alternate && alternate !== primary) nextPortraitAlternates.set(playerPid, alternate);
+        }
         const background = backgroundPlayerCard(player, season, teams);
         if (background && !seenBackground.has(background.pid)) {
           seenBackground.add(background.pid);
@@ -2322,6 +2326,7 @@
       topps69Pool=season>=1969?(archive1969?.cards||[]):[];topps69ById=new Map(topps69Pool.map(c=>[c.id,c]));
       rookieRanks69=new Map(topps69Pool.filter(c=>c.rookie&&c.type==='topps-1969-player'&&Number.isFinite(c.ovr)).sort((a,b)=>b.ovr-a.ovr||(b.ppg??0)-(a.ppg??0)||(a.draftPick??Infinity)-(b.draftPick??Infinity)||a.pid-b.pid).slice(0,10).map((c,i)=>[c.id,i+1]));
       currentPortraits = nextPortraits;
+      currentPortraitAlternates = nextPortraitAlternates;
       if (archive1968?.locked) {
         const editions = archive1968.cards.map(card => ({...card,count:1,
           photo:photoUrl(nextPortraits.get(card.pid),true),image:nextPortraits.get(card.pid)||''}));
@@ -2384,6 +2389,7 @@
     if (file === currentFile) return;
     currentFile = file || null;
     currentPortraits = new Map();
+    currentPortraitAlternates = new Map();
     fileVersion++;
     poolFile = null;
     pool = [];
@@ -2778,6 +2784,18 @@
     findBackgroundPhotoFallback(card) {
       if (card?.type !== 'background-test') return '';
       return backgroundTestByPid.get(card.pid)?.imageFallback || '';
+    },
+    findPlayerPhotoSources(card) {
+      const pid = integer(card?.pid);
+      const vintage = card?.type === 'topps-1969-player' || card?.type === 'topps-player' || card?.type === 'underground-player';
+      if (pid !== null && currentPortraits.has(pid)) {
+        const primary = currentPortraits.get(pid);
+        const alternate = currentPortraitAlternates.get(pid);
+        // The live export is authoritative for vintage portraits. For
+        // Heritage, preserve its existing saved-photo fallback if needed.
+        return [...new Set([primary, alternate, ...(vintage ? [] : [poolByPid.get(pid)?.image, card?.photo])].filter(Boolean))];
+      }
+      return [...new Set([poolByPid.get(pid)?.image, card?.photo].filter(Boolean))];
     },
     findPhoto(card) {
       if (card?.type === 'moment') {
