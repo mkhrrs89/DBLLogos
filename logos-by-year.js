@@ -30,6 +30,14 @@
   logoCount.setAttribute('aria-live', 'polite');
   nextYearBtn.after(logoCount);
 
+  const logoLoader = window.DBLLogoLoader.create(panel,
+    document.getElementById('logosByYearRetry'), updateLogoCount);
+  function clearGallery() {
+    logoLoader.clear();
+    logoBox.replaceChildren();
+    updateLogoCount();
+  }
+
   const otherPanelIds = [
     'logosPanel',
     'colorSchemesPanel',
@@ -96,14 +104,14 @@
   });
 
   fileInput?.addEventListener('change', () => {
-    if (!panel.hidden) logoBox.replaceChildren();
+    if (!panel.hidden) clearGallery();
   });
 
   clearBtn?.addEventListener('click', () => {
     selectedYear = null;
     yearSelect.replaceChildren();
     yearSelect.disabled = true;
-    logoBox.replaceChildren();
+    clearGallery();
     updateYearNavigation();
     updateLogoCount();
   });
@@ -117,7 +125,7 @@
         selectedYear = null;
         yearSelect.replaceChildren();
         yearSelect.disabled = true;
-        logoBox.replaceChildren();
+        clearGallery();
         updateYearNavigation();
       }
     });
@@ -198,7 +206,7 @@
       selectedYear = null;
       yearSelect.replaceChildren();
       yearSelect.disabled = true;
-      logoBox.replaceChildren();
+      clearGallery();
       updateYearNavigation();
       return;
     }
@@ -224,7 +232,7 @@
 
   function renderSelectedYear() {
     const timeline = getTimeline();
-    logoBox.replaceChildren();
+    clearGallery();
 
     if (!timeline || !Number.isFinite(selectedYear) || !Array.isArray(timeline.rows)) {
       updateLogoCount();
@@ -268,7 +276,7 @@
       fragment.appendChild(buildLogoItem(team));
     }
     logoBox.appendChild(fragment);
-    updateLogoCount();
+    logoLoader.start();
   }
 
   function buildLogoItem(team) {
@@ -290,15 +298,8 @@
 
     // Broken/offline images leave the team's gallery slot visible. Do not
     // attempt historical URLs: those may represent a different team design.
-    image.addEventListener('error', () => {
-      if (!item.isConnected) return;
-      image.remove();
-      showMissingLogo(item, team.teamName);
-      updateLogoCount();
-    }, { once: true });
-
     item.appendChild(image);
-    image.src = team.url;
+    logoLoader.add(item, image, team.url);
     return item;
   }
 
@@ -320,11 +321,11 @@
     item.appendChild(placeholder);
   }
 
-  function updateLogoCount() {
+  function updateLogoCount(stats = logoLoader.stats()) {
     const total = logoBox.childElementCount;
-    const unavailable = logoBox.querySelectorAll('.logos-by-year-unavailable').length;
+    const unavailable = logoBox.querySelectorAll('.logos-by-year-unavailable').length + stats.failed;
     logoCount.textContent = total
-      ? `${total - unavailable} of ${total} team logos`
+      ? `${stats.loaded} of ${total} team logos${stats.pending ? ' · ' + stats.pending + ' loading' : ''}${unavailable ? ' · ' + unavailable + ' unavailable' : ''}`
       : '';
   }
 
