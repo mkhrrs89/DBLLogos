@@ -150,3 +150,7 @@
   .logos-by-team-navigation { width: 100%; }
   .logos-by-team-step { padding: 6px 8px; font-size: .72rem; }
 }
+
+/* Keep the logo-type control compact beside the existing gallery controls.
+   Both galleries wrap their controls naturally on narrow touch screens. */
+.logo-type-toggle { white-space: nowrap; flex: 0 0 auto; }
