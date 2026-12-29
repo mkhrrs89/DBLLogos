@@ -5250,3 +5250,15 @@
 .dbl-display-binder-pocket.is-drop-target{outline:2px solid var(--accent,#e8c06a);outline-offset:1px}
 .dbl-binder-drag-ghost{position:fixed!important;z-index:2147483647!important;pointer-events:none!important;transform:translate(-50%,-50%)!important;margin:0!important;opacity:.88;box-shadow:0 8px 24px #0008}
 .dbl-binder-drag-ghost *{pointer-events:none!important}
+
+/* Compact retry action alongside Cards navigation, without changing card art. */
+.dbl-cards-navigation-row {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px;
+  border-bottom: 1px solid var(--line); margin-bottom: 14px;
+}
+.dbl-cards-navigation-row > .dbl-cards-subtabs {
+  flex: 1 1 360px; min-width: 0; border-bottom: 0; margin-bottom: 0;
+}
+.dbl-cards-photo-retry { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.dbl-cards-photo-retry-status { color: var(--muted); font-size: .72rem; }
+.dbl-cards-photo-retry-status:empty { display: none; }
