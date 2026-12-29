@@ -572,7 +572,8 @@
     const initials = card.name.split(/\s+/).slice(0, 2)
       .map(x => x[0] || '').join('').toUpperCase();
     artArea.appendChild(make('span', 'dbl-cards-initials', initials));
-    const customPhotos = api.findPlayerPhotoSources?.(card) || [api.findPhoto(card)].filter(Boolean);
+    const resolvePhotos = () => api.findPlayerPhotoSources?.(card) || [api.findPhoto(card)].filter(Boolean);
+    const customPhotos = resolvePhotos();
     const genericPhoto = genericPhotoFor(card);
     if (customPhotos.length || genericPhoto) {
       const image = make('img', 'dbl-cards-player-photo');
@@ -587,7 +588,7 @@
       image.decoding = 'async';
       image.referrerPolicy = 'no-referrer';
       artArea.appendChild(image);
-      window.DBLCardPortraitLoader.add(artArea, image, customPhotos, genericPhoto);
+      window.DBLCardPortraitLoader.add(artArea, image, resolvePhotos, genericPhoto);
     }
     return artArea;
   }
@@ -3833,6 +3834,14 @@
   } catch (_) {
     // Use Pack Room if navigation timing or storage is unavailable.
   }
+  const retryPhotosBtn = document.getElementById('cardsRetryPhotos');
+  retryPhotosBtn?.addEventListener('click', () => {
+    const count = window.DBLCardPortraitLoader.retryMissing(cardLightbox?.container || panel);
+    const feedback = document.getElementById('cardsRetryPhotosStatus');
+    if (feedback) feedback.textContent = count
+      ? 'Retrying ' + count + ' linked player photo' + (count === 1 ? '.' : 's.')
+      : 'No linked stock portraits to retry in this view.';
+  });
   readyStage();
   openCardsSubtab(startingCardsSubtab);
   repaint();
