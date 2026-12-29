@@ -154,3 +154,23 @@
 /* Keep the logo-type control compact beside the existing gallery controls.
    Both galleries wrap their controls naturally on narrow touch screens. */
 .logo-type-toggle { white-space: nowrap; flex: 0 0 auto; }
+
+/* Shared gallery retry controls and stable slots while artwork is loading. */
+.logo-retry-button {
+  min-height: 36px; padding: 6px 10px; border: 1px solid var(--line);
+  border-radius: 8px; color: var(--text); background: var(--panel-2);
+  font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer;
+}
+.logo-retry-button:disabled { opacity: .45; cursor: default; }
+.logos-by-year-controls { flex-wrap: wrap; }
+.logos-by-year-item { position: relative; }
+:is(.logos-by-year-item,.logos-by-team-logo):is(.is-logo-pending,.is-logo-failed) img {
+  visibility: hidden;
+}
+:is(.logos-by-year-item,.logos-by-team-logo):is(.is-logo-pending,.is-logo-failed)::after {
+  position: absolute; inset: 4px; display: grid; place-items: center;
+  border: 1px dashed var(--line); border-radius: 8px; color: var(--muted, #999);
+  font-size: .72rem; text-align: center; pointer-events: none;
+}
+:is(.logos-by-year-item,.logos-by-team-logo).is-logo-pending::after { content: 'Loading…'; }
+:is(.logos-by-year-item,.logos-by-team-logo).is-logo-failed::after { content: 'Logo unavailable'; }
