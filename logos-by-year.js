@@ -242,12 +242,14 @@
         ? entry.teamName.trim()
         : (row.latestLocation || `Team ${row.tid ?? '?'}`);
 
+      const url = normalizeUrl(entry.primaryLogoURL) || normalizeUrl(entry.smallLogoURL);
       teams.push({
         teamName,
         tid: Number.isFinite(row?.tid) ? row.tid : Number.MAX_SAFE_INTEGER,
         // Only the exact selected season is eligible for this image.
         // A failed image must never be replaced by an older franchise logo.
-        url: normalizeUrl(entry.primaryLogoURL) || normalizeUrl(entry.smallLogoURL),
+        url,
+        yearRange: window.DBLLogoYearTooltip?.rangeFor(row.entriesByYear, url),
       });
     }
 
@@ -268,6 +270,7 @@
     const item = document.createElement('div');
     item.className = 'logos-by-year-item';
     item.title = team.teamName;
+    window.DBLLogoYearTooltip?.attach(item, team.yearRange, team.teamName);
 
     if (!team.url) {
       showMissingLogo(item, team.teamName);
@@ -295,6 +298,7 @@
   }
 
   function showMissingLogo(item, teamName) {
+    window.DBLLogoYearTooltip?.clear(item);
     item.classList.add('logos-by-year-unavailable');
     item.title = `${teamName} — logo unavailable`;
 
