@@ -2,6 +2,7 @@
   const tabBtn = document.getElementById('logosByYearTabBtn');
   const panel = document.getElementById('logosByYearPanel');
   const yearSelect = document.getElementById('logosByYearSelect');
+  const secondaryOnly = document.getElementById('logosByYearSecondary');
   const logoBox = document.getElementById('logosByYearBox');
   const fileInput = document.getElementById('leagueFile');
   const clearBtn = document.getElementById('clearLeagueFileBtn');
@@ -71,6 +72,7 @@
     updateYearNavigation();
   });
 
+  secondaryOnly?.addEventListener('change', renderSelectedYear);
   previousYearBtn.addEventListener('click', () => stepYear(-1));
   nextYearBtn.addEventListener('click', () => stepYear(1));
 
@@ -242,14 +244,17 @@
         ? entry.teamName.trim()
         : (row.latestLocation || `Team ${row.tid ?? '?'}`);
 
-      const url = normalizeUrl(entry.primaryLogoURL) || normalizeUrl(entry.smallLogoURL);
+      const url = secondaryOnly?.checked
+        ? normalizeUrl(entry.smallLogoURL)
+        : normalizeUrl(entry.primaryLogoURL) || normalizeUrl(entry.smallLogoURL);
       teams.push({
         teamName,
         tid: Number.isFinite(row?.tid) ? row.tid : Number.MAX_SAFE_INTEGER,
         // Only the exact selected season is eligible for this image.
         // A failed image must never be replaced by an older franchise logo.
         url,
-        yearRange: window.DBLLogoYearTooltip?.rangeFor(row.entriesByYear, url),
+        yearRange: window.DBLLogoYearTooltip?.rangeFor(row.entriesByYear, url,
+          secondaryOnly?.checked ? 'secondary' : 'primary-with-fallback'),
       });
     }
 
