@@ -572,9 +572,9 @@
     const initials = card.name.split(/\s+/).slice(0, 2)
       .map(x => x[0] || '').join('').toUpperCase();
     artArea.appendChild(make('span', 'dbl-cards-initials', initials));
-    const customPhoto = api.findPhoto(card);
+    const customPhotos = api.findPlayerPhotoSources?.(card) || [api.findPhoto(card)].filter(Boolean);
     const genericPhoto = genericPhotoFor(card);
-    if (customPhoto || genericPhoto) {
+    if (customPhotos.length || genericPhoto) {
       const image = make('img', 'dbl-cards-player-photo');
       image.alt = '';
       image.width = 200;
@@ -586,19 +586,8 @@
       image.loading = 'lazy';
       image.decoding = 'async';
       image.referrerPolicy = 'no-referrer';
-      // Preserve the original image whenever it works. If its link breaks,
-      // try the peak-year portrait; initials remain the last-resort fallback.
-      let usingGenericPhoto = !customPhoto;
-      image.addEventListener('error', () => {
-        if (!usingGenericPhoto && genericPhoto) {
-          usingGenericPhoto = true;
-          image.src = genericPhoto;
-        } else {
-          image.remove();
-        }
-      });
-      image.src = customPhoto || genericPhoto;
       artArea.appendChild(image);
+      window.DBLCardPortraitLoader.add(artArea, image, customPhotos, genericPhoto);
     }
     return artArea;
   }
