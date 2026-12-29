@@ -46,7 +46,7 @@
     <link rel="stylesheet" href="./champion-grid.css?v=20261015-v1" />
     <link rel="stylesheet" href="./retired-numbers.css?v=20261023-chest-surnames" />
     <link rel="stylesheet" href="./recent-retirees.css?v=20261103-dead-table-layout-fix" />
-    <link rel="stylesheet" href="./logos-by-team.css?v=20261217-franchise-navigation-v1" />
+    <link rel="stylesheet" href="./logos-by-team.css?v=20261229-secondary-logos-v1" />
     <link rel="stylesheet" href="./headshot-backgrounds.css?v=20261219-background-decades-v1" />
     <link rel="stylesheet" href="./all-time-leaders.css?v=20260926-summary-face-center" />
     <link rel="stylesheet" href="./team-leaders.css?v=20261216-team-tenure-v1" />
@@ -957,6 +957,7 @@
         <section id="logosByYearPanel" class="panel logos-by-year-panel" hidden>
           <div class="logos-by-year-controls">
             <select id="logosByYearSelect" class="sort-select logos-by-year-select" aria-label="Year" disabled></select>
+            <label class="logos-by-team-active-only logo-type-toggle"><input id="logosByYearSecondary" type="checkbox" /> Secondary logos</label>
           </div>
           <div id="logosByYearBox" class="logos-by-year-box"></div>
         </section>
@@ -969,6 +970,7 @@
               <button id="logosByTeamNext" class="logos-by-team-step" type="button" disabled>Next ›</button>
             </div>
             <label class="logos-by-team-active-only"><input id="logosByTeamActiveOnly" type="checkbox" /> Active franchises only</label>
+            <label class="logos-by-team-active-only logo-type-toggle"><input id="logosByTeamSecondary" type="checkbox" /> Secondary logos</label>
           </div>
           <div id="logosByTeamBox" class="logos-by-team-box"></div>
         </section>
@@ -1769,9 +1771,9 @@
     <script src="./story-generator-ui.js?v=20261128-manual-story-cast-v2"></script>
     <script src="./storylines.js?v=20261119-storylines-v1"></script>
     <script src="./notes-timeline.js?v=20261118-notes-history-v1"></script>
-    <script src="./logo-year-tooltip.js?v=20261229-v1"></script>
-    <script src="./logos-by-year.js?v=20261229-logo-year-tooltip-v1"></script>
-    <script src="./logos-by-team.js?v=20261229-logo-year-tooltip-v1"></script>
+    <script src="./logo-year-tooltip.js?v=20261229-secondary-logos-v1"></script>
+    <script src="./logos-by-year.js?v=20261229-secondary-logos-v1"></script>
+    <script src="./logos-by-team.js?v=20261229-secondary-logos-v1"></script>
     <script src="./headshot-backgrounds.js?v=20261219-background-bank-v1"></script>
     <script src="./champion-grid.js?v=20261015-v1"></script>
     <script src="./retired-numbers.js?v=20261023-arched-surnames"></script>
