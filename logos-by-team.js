@@ -273,7 +273,10 @@
 
     const fragment = document.createDocumentFragment();
     for (const logo of logos) {
-      fragment.appendChild(buildLogoItem(selected.key, logo.url));
+      const item = buildLogoItem(selected.key, logo.url);
+      const tooltip = window.DBLLogoYearTooltip;
+      tooltip?.attach(item, tooltip.rangeFor(selected.row.entriesByYear, logo.url));
+      fragment.appendChild(item);
     }
     logoBox.appendChild(fragment);
   }
