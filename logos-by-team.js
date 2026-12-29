@@ -8,6 +8,7 @@
   const prev = document.getElementById('logosByTeamPrev');
   const next = document.getElementById('logosByTeamNext');
   const activeOnly = document.getElementById('logosByTeamActiveOnly');
+  const secondaryOnly = document.getElementById('logosByTeamSecondary');
   const fileInput = document.getElementById('leagueFile');
   const clearBtn = document.getElementById('clearLeagueFileBtn');
   const statusMessage = document.getElementById('statusMessage');
@@ -67,6 +68,7 @@
     renderSelectedTeam();
   });
 
+  secondaryOnly?.addEventListener('change', renderSelectedTeam);
   prev.addEventListener('click', () => stepTeam(-1));
   next.addEventListener('click', () => stepTeam(1));
   activeOnly.addEventListener('change', () => {
@@ -264,7 +266,7 @@
       .sort((a, b) => a.year - b.year);
 
     for (const { year, entry } of entries) {
-      const url = normalizeUrl(entry?.primaryLogoURL);
+      const url = normalizeUrl(secondaryOnly?.checked ? entry?.smallLogoURL : entry?.primaryLogoURL);
       if (!url || seen.has(url)) continue;
       seen.add(url);
       if (isHidden(selected.key, url)) continue;
@@ -275,7 +277,8 @@
     for (const logo of logos) {
       const item = buildLogoItem(selected.key, logo.url);
       const tooltip = window.DBLLogoYearTooltip;
-      tooltip?.attach(item, tooltip.rangeFor(selected.row.entriesByYear, logo.url));
+      tooltip?.attach(item, tooltip.rangeFor(selected.row.entriesByYear, logo.url,
+        secondaryOnly?.checked ? 'secondary' : 'primary'));
       fragment.appendChild(item);
     }
     logoBox.appendChild(fragment);
