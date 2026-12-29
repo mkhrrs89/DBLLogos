@@ -15,6 +15,19 @@
 
   if (!tabBtn || !panel || !teamSelect || !logoBox || !prev || !next || !activeOnly) return;
 
+  const logoLoader = window.DBLLogoLoader.create(panel,
+    document.getElementById('logosByTeamRetry'), stats => {
+      const status = document.getElementById('logosByTeamLoadStatus');
+      if (!status) return;
+      status.textContent = stats.total
+        ? `${stats.loaded} of ${stats.total} logos${stats.pending ? ' · ' + stats.pending + ' loading' : ''}${stats.failed ? ' · ' + stats.failed + ' unavailable' : ''}`
+        : '';
+    });
+  function clearGallery() {
+    logoLoader.clear();
+    logoBox.replaceChildren();
+  }
+
   const otherPanelIds = [
     'logosPanel',
     'logosByYearPanel',
@@ -80,7 +93,7 @@
   });
 
   fileInput?.addEventListener('change', () => {
-    if (!panel.hidden) logoBox.replaceChildren();
+    if (!panel.hidden) clearGallery();
   });
 
   clearBtn?.addEventListener('click', () => {
@@ -89,7 +102,7 @@
     teamSelect.replaceChildren();
     teamSelect.disabled = true;
     updateNavigation();
-    logoBox.replaceChildren();
+    clearGallery();
   });
 
   logoBox.addEventListener('click', (event) => {
@@ -107,7 +120,7 @@
         teamSelect.replaceChildren();
         teamSelect.disabled = true;
     updateNavigation();
-        logoBox.replaceChildren();
+        clearGallery();
       }
     });
 
@@ -157,7 +170,7 @@
       teamSelect.replaceChildren();
       teamSelect.disabled = true;
     updateNavigation();
-      logoBox.replaceChildren();
+      clearGallery();
       return;
     }
 
@@ -172,7 +185,7 @@
       teamSelect.replaceChildren();
       teamSelect.disabled = true;
     updateNavigation();
-      logoBox.replaceChildren();
+      clearGallery();
       return;
     }
 
@@ -252,7 +265,7 @@
   }
 
   function renderSelectedTeam() {
-    logoBox.replaceChildren();
+    clearGallery();
     clearSelection();
 
     const selected = teamOptions.find((option) => option.key === selectedTeamKey);
@@ -282,6 +295,7 @@
       fragment.appendChild(item);
     }
     logoBox.appendChild(fragment);
+    logoLoader.start();
   }
 
   function buildLogoItem(teamKey, url) {
@@ -292,12 +306,11 @@
     item.setAttribute('aria-label', 'Select logo');
 
     const image = document.createElement('img');
-    image.src = url;
     image.alt = '';
     image.loading = 'eager';
     image.decoding = 'async';
     image.setAttribute('aria-hidden', 'true');
-    image.addEventListener('error', () => item.remove(), { once: true });
+    logoLoader.add(item, image, url);
 
     const hideButton = document.createElement('button');
     hideButton.type = 'button';
@@ -322,6 +335,7 @@
     hideButton.addEventListener('click', (event) => {
       event.stopPropagation();
       hideLogo(teamKey, url);
+      logoLoader.remove(item);
       item.remove();
     });
 
