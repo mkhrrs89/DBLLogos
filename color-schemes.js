@@ -2,14 +2,16 @@
   const COLOR_SCHEMES_KEY = 'dbl-logo-color-schemes:v1';
   const ACTIVE_ONLY_KEY = 'dbl-logo-color-schemes-active-only:v1';
 
+  // Keep the scheme names and header gradients in the same canonical order.
+  // Red, blue and other strong colors precede yellow/gold.
   const FAMILY_ORDER = [
     'Red',
-    'Orange',
-    'Yellow/Gold',
-    'Green',
     'Blue',
+    'Orange',
+    'Green',
     'Purple',
     'Pink',
+    'Yellow/Gold',
     'Brown',
     'Black',
     'Gray',
@@ -32,18 +34,7 @@
     Unassigned: 'transparent',
   };
 
-  const HEADER_FAMILY_ORDER = [
-    'Red',
-    'Blue',
-    'Orange',
-    'Green',
-    'Purple',
-    'Pink',
-    'Yellow/Gold',
-    'Brown',
-    'Black',
-    'Gray',
-  ];
+  const HEADER_FAMILY_ORDER = FAMILY_ORDER;
 
   // Centralized tuning values for the generic color-family classifier.
   // Hue is 0-360; saturation and lightness are 0-1.
@@ -766,7 +757,7 @@
   }
 
   function formatSchemeName(families) {
-    return families.length ? families.join(' + ') : 'Unassigned';
+    return families.length ? families.map(family => family === 'Yellow/Gold' ? 'Yellow Gold' : family).join(' + ') : 'Unassigned';
   }
 
   function normalizeUrl(value) {
