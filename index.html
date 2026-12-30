@@ -13,7 +13,7 @@
         document.documentElement.dataset.theme = 'orange';
       }
     </script>
-    <link rel="stylesheet" href="./styles.css?v=20261222-header-icons-v1" />
+    <link rel="stylesheet" href="./styles.css?v=20261230-timeline-retry-v1" />
     <link rel="stylesheet" href="./bar-chart-race.css?v=20261216-adaptive-values-v1" />
     <link rel="stylesheet" href="./home.css?v=20261222-split-records-v1" />
     <link rel="stylesheet" href="./home-major-events.css?v=20261119-midseason-major-v1" />
@@ -944,6 +944,8 @@
                 <span class="toggle-slider" aria-hidden="true"></span>
                 <span class="toggle-label">Use small logos</span>
               </label>
+              <button id="timelineRetryLogos" class="logo-retry-button" type="button">↻ Reload missing logos</button>
+              <span id="timelineRetryStatus" class="timeline-retry-status" aria-live="polite"></span>
               <button id="mobileFullscreenBtn" class="mobile-fullscreen-btn" type="button">
                 Fullscreen
               </button>
@@ -1745,6 +1747,8 @@
             <span class="toggle-slider" aria-hidden="true"></span>
             <span class="toggle-label">Small</span>
           </label>
+          <button id="timelineFullscreenRetryLogos" class="logo-retry-button" type="button" aria-label="Reload missing logos">↻ Reload</button>
+          <span id="timelineFullscreenRetryStatus" class="timeline-retry-status" aria-live="polite"></span>
           <button id="closeFullscreenBtn" class="mobile-fullscreen-btn" type="button">Close</button>
         </div>
       </div>
@@ -1783,6 +1787,7 @@
     <script src="./notes-timeline.js?v=20261118-notes-history-v1"></script>
     <script src="./logo-year-tooltip.js?v=20261229-secondary-logos-v1"></script>
     <script src="./logo-gallery-loader.js?v=20261229-v1"></script>
+    <script src="./timeline-logo-retry.js?v=20261230-v1"></script>
     <script src="./logos-by-year.js?v=20261229-logo-queue-v1"></script>
     <script src="./logos-by-team.js?v=20261229-logo-queue-v1"></script>
     <script src="./headshot-backgrounds.js?v=20261219-background-bank-v1"></script>
