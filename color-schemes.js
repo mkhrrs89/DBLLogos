@@ -88,6 +88,8 @@
     '#953917': 'Red',
     '#973B03': 'Orange',
     '#AC371C': 'Orange',
+    '#CC412C': 'Orange',
+    '#814A19': 'Brown',
     '#D38301': 'Yellow/Gold',
     '#D19D01': 'Yellow/Gold',
     '#A86D16': 'Yellow/Gold',
