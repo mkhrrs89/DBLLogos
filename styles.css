@@ -1655,3 +1655,7 @@ body.fullscreen-open {
   .topbar-actions .dbl-topbar-icon svg { width:18px; height:18px; }
   .topbar-actions #randomizePageBtn svg { width:22px; height:22px; }
 }
+
+/* Retry status is hidden when empty to avoid taking toolbar space. */
+.timeline-retry-status { color: var(--muted); font-size: .75rem; }
+.timeline-retry-status:empty { display: none; }
