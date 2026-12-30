@@ -13,8 +13,8 @@
     'Pink',
     'Yellow/Gold',
     'Brown',
-    'Black',
     'Gray',
+    'Black',
     'White/Cream',
     'Unassigned',
   ];
@@ -93,6 +93,9 @@
     '#A86D16': 'Yellow/Gold',
     '#53B6D5': 'Blue',
     '#28697A': 'Blue',
+    '#AAACB0': 'Gray',
+    '#A0A0A0': 'Gray',
+    '#F8F2DB': 'Yellow/Gold',
   };
 
   const tabBtn = document.getElementById('colorSchemesTabBtn');
@@ -495,7 +498,7 @@
     );
 
     const grouped = strong.length >= 2
-      ? unique.filter((family) => !['White/Cream', 'Gray', 'Unassigned'].includes(family))
+      ? unique.filter((family) => !['White/Cream', 'Unassigned'].includes(family))
       : unique.filter((family) => family !== 'Unassigned');
 
     return uniqueFamilies(grouped);
@@ -757,7 +760,7 @@
   }
 
   function formatSchemeName(families) {
-    return families.length ? families.map(family => family === 'Yellow/Gold' ? 'Yellow Gold' : family).join(' + ') : 'Unassigned';
+    return families.length ? families.join(' + ') : 'Unassigned';
   }
 
   function normalizeUrl(value) {
